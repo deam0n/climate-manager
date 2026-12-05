@@ -15,6 +15,8 @@ export interface Keyframe {
   C?: number | null;
   // Special flags
   noChange?: boolean;
+  // Optional one-shot activation conditions, preserved by timeline undo/redo.
+  conditions?: Array<{ entity_id: string; state: string }>;
 }
 
 export interface BackgroundGraph {

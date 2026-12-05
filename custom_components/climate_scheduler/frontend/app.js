@@ -819,6 +819,7 @@ function scheduleNodesToKeyframes(nodes) {
                 time: decimalHours,
                 value: normalizeTemperature(node.temp),
                 noChange: Boolean(node.noChange),
+                conditions: Array.isArray(node.conditions) ? node.conditions.map(condition => ({ ...condition })) : [],
                 hvac_mode: node.hvac_mode ?? null,
                 fan_mode: node.fan_mode ?? null,
                 swing_mode: node.swing_mode ?? null,
@@ -884,6 +885,12 @@ function keyframesToScheduleNodes(keyframes) {
             scheduleNode.noChange = true;
         } else {
             delete scheduleNode.noChange;
+        }
+
+        if (Array.isArray(kf.conditions) && kf.conditions.length > 0) {
+            scheduleNode.conditions = kf.conditions.map(condition => ({ ...condition }));
+        } else {
+            delete scheduleNode.conditions;
         }
 
         return scheduleNode;
@@ -6123,7 +6130,107 @@ async function handleNodeSettings(event) {
     dialogEl.addEventListener('humidity-committed', handleDialogSliderCommit);
     
     container.appendChild(dialogEl);
-    
+
+    // Optional one-shot activation conditions for this schedule node.
+    const conditionsPanel = document.createElement('div');
+    conditionsPanel.className = 'node-conditions-panel';
+    conditionsPanel.style.cssText = 'margin-top: 16px; padding: 14px; border: 1px solid var(--border); border-radius: 8px;';
+    const conditionsTitle = document.createElement('h4');
+    conditionsTitle.textContent = 'Activation Conditions';
+    conditionsTitle.style.margin = '0 0 6px';
+    const conditionsHelp = document.createElement('p');
+    conditionsHelp.className = 'settings-description';
+    conditionsHelp.textContent = 'All conditions must match when this node is reached. If any condition fails, this node is skipped until the next schedule occurrence. Once activated, it remains active until the next node.';
+    conditionsHelp.style.cssText = 'font-size: 0.85rem; margin: 0 0 12px;';
+    const conditionsList = document.createElement('div');
+    conditionsList.style.cssText = 'display: flex; flex-direction: column; gap: 8px;';
+    const addConditionButton = document.createElement('button');
+    addConditionButton.type = 'button';
+    addConditionButton.className = 'btn-secondary-outline';
+    addConditionButton.textContent = '+ Add condition';
+    addConditionButton.style.cssText = 'margin-top: 10px; padding: 6px 12px;';
+
+    let conditionDrafts = Array.isArray(scheduleNode.conditions)
+        ? scheduleNode.conditions.map(condition => ({
+            entity_id: String(condition.entity_id || ''),
+            state: String(condition.state ?? '')
+        }))
+        : [];
+
+    const persistNodeConditions = () => {
+        const savedConditions = conditionDrafts
+            .map(condition => ({
+                entity_id: String(condition.entity_id || '').trim(),
+                state: String(condition.state ?? '').trim()
+            }))
+            .filter(condition => condition.entity_id || condition.state);
+        if (savedConditions.length > 0) {
+            scheduleNode.conditions = savedConditions;
+        } else {
+            delete scheduleNode.conditions;
+        }
+        keyframe.conditions = savedConditions.map(condition => ({ ...condition }));
+        timelineRef.keyframes = [...timelineRef.keyframes];
+        saveSchedule();
+    };
+
+    const renderNodeConditions = () => {
+        conditionsList.replaceChildren();
+        conditionDrafts.forEach((condition, index) => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end;';
+            const entityField = document.createElement('label');
+            entityField.textContent = 'Entity ID';
+            entityField.style.cssText = 'display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem;';
+            const entityInput = document.createElement('input');
+            entityInput.type = 'text';
+            entityInput.placeholder = 'sensor.home_presence';
+            entityInput.value = condition.entity_id;
+            entityInput.autocomplete = 'off';
+            entityInput.style.cssText = 'width: 100%; min-width: 0; box-sizing: border-box; padding: 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-light); color: var(--text-primary);';
+            entityInput.addEventListener('change', () => {
+                conditionDrafts[index].entity_id = entityInput.value;
+                persistNodeConditions();
+            });
+            entityField.appendChild(entityInput);
+
+            const stateField = document.createElement('label');
+            stateField.textContent = 'Required state';
+            stateField.style.cssText = 'display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem;';
+            const stateInput = document.createElement('input');
+            stateInput.type = 'text';
+            stateInput.placeholder = 'on';
+            stateInput.value = condition.state;
+            stateInput.style.cssText = entityInput.style.cssText;
+            stateInput.addEventListener('change', () => {
+                conditionDrafts[index].state = stateInput.value;
+                persistNodeConditions();
+            });
+            stateField.appendChild(stateInput);
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'btn-danger-outline';
+            removeButton.textContent = 'Remove';
+            removeButton.style.cssText = 'padding: 7px 9px; white-space: nowrap;';
+            removeButton.addEventListener('click', () => {
+                conditionDrafts.splice(index, 1);
+                persistNodeConditions();
+                renderNodeConditions();
+            });
+            row.append(entityField, stateField, removeButton);
+            conditionsList.appendChild(row);
+        });
+    };
+
+    addConditionButton.addEventListener('click', () => {
+        conditionDrafts.push({ entity_id: '', state: '' });
+        renderNodeConditions();
+    });
+    conditionsPanel.append(conditionsTitle, conditionsHelp, conditionsList, addConditionButton);
+    container.appendChild(conditionsPanel);
+    renderNodeConditions();
+
     // Populate and update time dropdown with 15-minute increments
     const timeInput = getDocumentRoot().querySelector('#node-time-input');
     if (timeInput) {

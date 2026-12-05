@@ -1,5 +1,6 @@
 """Coordinator for Climate Scheduler."""
 import logging
+import json
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
@@ -184,6 +185,101 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
         # Trigger immediate refresh
         await self.async_request_refresh()
     
+    async def _get_active_node_with_conditions(
+        self,
+        group_name: str,
+        nodes: List[Dict[str, Any]],
+        current_time: Any,
+        now: datetime,
+    ) -> Optional[Dict[str, Any]]:
+        """Return the latest due node whose one-shot activation conditions passed.
+
+        A condition is evaluated once per node occurrence and its result is persisted.
+        This makes a failed node stay skipped, and a successful node stay active,
+        regardless of later changes to the condition entities.
+        """
+        if not nodes:
+            return None
+
+        sorted_nodes = sorted(nodes, key=lambda node: self.storage._time_to_minutes(node["time"]))
+        current_minutes = current_time.hour * 60 + current_time.minute
+        evaluations = self.storage._data.setdefault("condition_evaluations", {})
+        changed = False
+        eligible_nodes = []
+        due_nodes = [
+            node for node in sorted_nodes
+            if self.storage._time_to_minutes(node["time"]) <= current_minutes
+        ]
+
+        # Before the first node today, the previous day's final node carries over.
+        candidates = due_nodes
+        if not candidates:
+            candidates = [sorted_nodes[-1]]
+
+        for node in candidates:
+            conditions = node.get("conditions", [])
+            if conditions:
+                occurrence_date = now.date()
+                if node.get("_from_previous_day"):
+                    occurrence_date -= timedelta(days=1)
+                elif not due_nodes:
+                    occurrence_date -= timedelta(days=1)
+
+                node_time = node.get("_condition_original_time", node["time"])
+                conditions_key = json.dumps(conditions, sort_keys=True, separators=(",", ":"))
+                evaluation_key = (
+                    f"{group_name}|{occurrence_date.isoformat()}|{node_time}|{conditions_key}"
+                )
+
+                if evaluation_key not in evaluations:
+                    matched = isinstance(conditions, list) and bool(conditions)
+                    if matched:
+                        for condition in conditions:
+                            if not isinstance(condition, dict):
+                                matched = False
+                                break
+                            entity_id = condition.get("entity_id")
+                            expected_state = condition.get("state")
+                            if not isinstance(entity_id, str) or not entity_id.strip():
+                                matched = False
+                                break
+                            if not isinstance(expected_state, str) or not expected_state.strip():
+                                matched = False
+                                break
+                            entity_state = self.hass.states.get(entity_id)
+                            if (
+                                entity_state is None
+                                or entity_state.state in ("unknown", "unavailable")
+                                or entity_state.state != expected_state
+                            ):
+                                matched = False
+                                break
+                    evaluations[evaluation_key] = matched
+                    changed = True
+
+                if not evaluations[evaluation_key]:
+                    _LOGGER.info(
+                        "Skipping node %s for group '%s': activation conditions were not met",
+                        node.get("time"), group_name,
+                    )
+                    continue
+
+            eligible_nodes.append(node)
+
+        if changed:
+            # Keep the persisted cache bounded; only recent occurrences can matter.
+            cutoff = now.date() - timedelta(days=14)
+            for key in list(evaluations):
+                try:
+                    occurrence_date = datetime.strptime(key.split("|", 2)[1], "%Y-%m-%d").date()
+                    if occurrence_date < cutoff:
+                        del evaluations[key]
+                except (IndexError, ValueError):
+                    del evaluations[key]
+            await self.storage.async_save()
+
+        return eligible_nodes[-1] if eligible_nodes else None
+
     async def advance_to_next_node(self, entity_id: str) -> Dict[str, Any]:
         """Manually advance a specific entity to its next scheduled node."""
         _LOGGER.info(f"Advancing {entity_id} to next scheduled node")
@@ -698,7 +794,12 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                                 
                                 # Prepend the previous day's last node to today's schedule with time "00:00"
                                 # This way get_active_node will correctly use it as the active node until first node today
-                                carryover_node = {**last_prev_node, "time": "00:00", "_from_previous_day": True}
+                                carryover_node = {
+                                    **last_prev_node,
+                                    "time": "00:00",
+                                    "_from_previous_day": True,
+                                    "_condition_original_time": last_prev_node.get("time"),
+                                }
                                 group_schedule["nodes"] = [carryover_node] + nodes
                                 _LOGGER.info(f"Group '{group_name}': Carrying over previous period's node (temp={last_prev_node.get('temp')}) to bridge to first node at {sorted_nodes[0]['time']}")
                     
@@ -732,7 +833,9 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                     _LOGGER.info(f"Processing virtual group: '{group_name}'")
                     
                     nodes = schedule_data["nodes"]
-                    active_node = self.storage.get_active_node(nodes, current_time)
+                    active_node = await self._get_active_node_with_conditions(
+                        group_name, nodes, current_time, now
+                    )
                     if not active_node:
                         _LOGGER.debug(f"No active node for virtual group '{group_name}'")
                         continue
@@ -847,7 +950,9 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                 _LOGGER.info(f"{entity_id} has {len(nodes)} nodes for {current_day}")
                 
                 # Get active node (includes temp and other settings)
-                active_node = self.storage.get_active_node(nodes, current_time)
+                active_node = await self._get_active_node_with_conditions(
+                    group_name, nodes, current_time, now
+                )
                 if not active_node:
                     _LOGGER.debug(f"No active node for {entity_id}")
                     continue

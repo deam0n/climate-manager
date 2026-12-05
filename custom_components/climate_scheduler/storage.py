@@ -43,6 +43,23 @@ def validate_node(node: Dict[str, Any]) -> bool:
         _LOGGER.error(f"Cannot parse time: {time_str}")
         return False
     
+    # Validate optional activation conditions. Older nodes without this field remain valid.
+    if "conditions" in node:
+        conditions = node["conditions"]
+        if not isinstance(conditions, list):
+            _LOGGER.error(f"Invalid node conditions: {conditions}")
+            return False
+        for condition in conditions:
+            if (
+                not isinstance(condition, dict)
+                or not isinstance(condition.get("entity_id"), str)
+                or not condition.get("entity_id", "").strip()
+                or not isinstance(condition.get("state"), str)
+                or not condition.get("state", "").strip()
+            ):
+                _LOGGER.error(f"Invalid node condition: {condition}")
+                return False
+
     # Validate temperature is numeric
     try:
         float(node["temp"])
