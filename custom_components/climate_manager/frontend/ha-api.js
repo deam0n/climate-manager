@@ -4,7 +4,7 @@
  * Supports both custom panel mode (using hass object) and iframe mode (WebSocket)
  */
 
-class HomeAssistantAPI {
+class ClimateManagerHomeAssistantAPI {
     constructor() {
         this.connection = null;
         this.messageId = 1;
