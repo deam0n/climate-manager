@@ -1,3 +1,4 @@
+(() => {
 /**
  * Main Application Logic
  * Connects the UI components with the Home Assistant API
@@ -229,7 +230,7 @@ async function initApp() {
         
         // Initialize Home Assistant API (only if not already initialized)
         if (!haAPI) {
-            haAPI = new HomeAssistantAPI();
+            haAPI = new ClimateManagerHomeAssistantAPI();
         }
         await haAPI.connect();
         
@@ -7645,7 +7646,7 @@ async function loadAdvanceHistory(entityId) {
 window.initClimateManagerApp = function(hass) {
     // Create API instance first if needed
     if (!haAPI) {
-        haAPI = new HomeAssistantAPI();
+        haAPI = new ClimateManagerHomeAssistantAPI();
     }
     
     // Set hass object FIRST if provided (custom panel mode)
@@ -7698,3 +7699,5 @@ if (document.readyState === 'loading') {
 }
 
 
+
+})();
