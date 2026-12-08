@@ -184,6 +184,7 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
     }
     disconnectedCallback() {
         super.disconnectedCallback();
+        this.detachWindowDragListeners();
         this.stopCurrentTimeTimer();
         // Remove keyboard listener
         if (this.keyboardHandler) {
