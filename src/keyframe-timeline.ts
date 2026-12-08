@@ -454,6 +454,8 @@ export class KeyframeTimeline extends LitElement {
   private lastClickY = 0;
   private justDeletedKeyframe = false; // Prevent dblclick from adding after delete
   private holdTimer?: number;
+  private windowDragMoveHandler?: (event: MouseEvent) => void;
+  private windowDragUpHandler?: (event: MouseEvent) => void;
   private holdStartX = 0;
   private holdStartY = 0;
   private currentTimeTimer?: number;
@@ -1298,6 +1300,29 @@ export class KeyframeTimeline extends LitElement {
     return beforeKf.value + (afterKf.value - beforeKf.value) * ratio;
   }
   
+  private attachWindowDragListeners() {
+    this.detachWindowDragListeners();
+    this.windowDragMoveHandler = (event: MouseEvent) => {
+      if (event.target !== this.canvas) this.handleCanvasMouseMove(event);
+    };
+    this.windowDragUpHandler = (event: MouseEvent) => {
+      if (event.target !== this.canvas) this.handleCanvasMouseUp(event);
+    };
+    window.addEventListener('mousemove', this.windowDragMoveHandler);
+    window.addEventListener('mouseup', this.windowDragUpHandler);
+  }
+
+  private detachWindowDragListeners() {
+    if (this.windowDragMoveHandler) {
+      window.removeEventListener('mousemove', this.windowDragMoveHandler);
+      this.windowDragMoveHandler = undefined;
+    }
+    if (this.windowDragUpHandler) {
+      window.removeEventListener('mouseup', this.windowDragUpHandler);
+      this.windowDragUpHandler = undefined;
+    }
+  }
+
   private handleCanvasMouseDown(e: MouseEvent | TouchEvent) {
     if (!this.canvas || this.collapsed || this.readonly) return;
     
@@ -1352,6 +1377,7 @@ export class KeyframeTimeline extends LitElement {
     });
     
     if (clickedIndex >= 0) {
+      if (e instanceof MouseEvent) this.attachWindowDragListeners();
       // Check for double-click to delete (desktop)
       if (e instanceof MouseEvent) {
         const currentTime = Date.now();
@@ -1389,6 +1415,7 @@ export class KeyframeTimeline extends LitElement {
     // Check if clicking on a segment (line between two keyframes)
     const segmentIndex = this.findSegmentAtPoint(x, y, rect);
     if (segmentIndex >= 0) {
+      if (e instanceof MouseEvent) this.attachWindowDragListeners();
       // Prepare to drag segment
       this.draggingSegment = {
         startIndex: segmentIndex,
@@ -1614,6 +1641,7 @@ export class KeyframeTimeline extends LitElement {
   }
   
   private handleCanvasMouseUp(e: MouseEvent | TouchEvent) {
+    this.detachWindowDragListeners();
     this.clearHoldTimer();
     this.hideHoverTooltip();
     
@@ -1668,11 +1696,8 @@ export class KeyframeTimeline extends LitElement {
   }
   
   private handleCanvasMouseLeave(e: MouseEvent) {
-    // Clear hover tooltip overlay
+    // Leaving the canvas must not terminate an active drag.
     this.hideHoverTooltip();
-    
-    // Also handle mouseup logic if needed
-    this.handleCanvasMouseUp(e);
   }
   
   private handleCanvasClick(e: MouseEvent) {
