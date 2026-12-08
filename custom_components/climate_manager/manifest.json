@@ -9,7 +9,7 @@
                          "climate",
                          "http"
                      ],
-    "documentation":  "https://github.com/kneave/climate-manager",
+    "documentation":  "https://github.com/deam0n/climate-manager",
     "integration_type":  "hub",
     "iot_class":  "local_polling",
     "issue_tracker":  "https://github.com/kneave/climate-manager/issues",
