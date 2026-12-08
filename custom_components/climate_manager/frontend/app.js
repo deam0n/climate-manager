@@ -6145,6 +6145,8 @@ async function handleNodeSettings(event) {
     conditionsHelp.style.cssText = 'font-size: 0.85rem; margin: 0 0 12px;';
     const conditionsList = document.createElement('div');
     conditionsList.style.cssText = 'display: flex; flex-direction: column; gap: 8px;';
+    const entityOptionsList = document.createElement('datalist');
+    entityOptionsList.id = `climate-manager-entity-options-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const addConditionButton = document.createElement('button');
     addConditionButton.type = 'button';
     addConditionButton.className = 'btn-secondary-outline';
@@ -6188,6 +6190,8 @@ async function handleNodeSettings(event) {
             entityInput.placeholder = 'sensor.home_presence';
             entityInput.value = condition.entity_id;
             entityInput.autocomplete = 'off';
+            entityInput.setAttribute('list', entityOptionsList.id);
+            entityInput.placeholder = 'Type to search Home Assistant entities…';
             entityInput.style.cssText = 'width: 100%; min-width: 0; box-sizing: border-box; padding: 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-light); color: var(--text-primary);';
             entityInput.addEventListener('change', () => {
                 conditionDrafts[index].entity_id = entityInput.value;
@@ -6228,9 +6232,28 @@ async function handleNodeSettings(event) {
         conditionDrafts.push({ entity_id: '', state: '' });
         renderNodeConditions();
     });
-    conditionsPanel.append(conditionsTitle, conditionsHelp, conditionsList, addConditionButton);
+    conditionsPanel.append(conditionsTitle, conditionsHelp, conditionsList, addConditionButton, entityOptionsList);
     container.appendChild(conditionsPanel);
     renderNodeConditions();
+
+    // Populate native autocomplete suggestions from Home Assistant's entity states.
+    haAPI.getStates().then(states => {
+        const sortedStates = [...(states || [])].sort((a, b) => {
+            const nameA = String(a.attributes?.friendly_name || a.entity_id).toLowerCase();
+            const nameB = String(b.attributes?.friendly_name || b.entity_id).toLowerCase();
+            return nameA.localeCompare(nameB);
+        });
+        entityOptionsList.replaceChildren();
+        sortedStates.forEach(state => {
+            if (!state?.entity_id) return;
+            const option = document.createElement('option');
+            option.value = state.entity_id;
+            option.label = state.attributes?.friendly_name
+                ? `${state.attributes.friendly_name} — ${state.entity_id}`
+                : state.entity_id;
+            entityOptionsList.appendChild(option);
+        });
+    }).catch(error => console.warn('Could not load entity suggestions:', error));
 
     // Populate and update time dropdown with 15-minute increments
     const timeInput = getDocumentRoot().querySelector('#node-time-input');
