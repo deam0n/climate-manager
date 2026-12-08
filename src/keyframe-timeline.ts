@@ -517,6 +517,7 @@ export class KeyframeTimeline extends LitElement {
   
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.detachWindowDragListeners();
     this.stopCurrentTimeTimer();
     
     // Remove keyboard listener
