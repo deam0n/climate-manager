@@ -927,8 +927,6 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
             return distance < 20;
         });
         if (clickedIndex >= 0) {
-            if (e instanceof MouseEvent)
-                this.attachWindowDragListeners();
             // Check for double-click to delete (desktop)
             if (e instanceof MouseEvent) {
                 const currentTime = Date.now();
@@ -949,6 +947,8 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
                 this.lastClickTime = currentTime;
                 this.lastClickIndex = clickedIndex;
             }
+            if (e instanceof MouseEvent)
+                this.attachWindowDragListeners();
             // Prepare to drag existing keyframe (but wait to see if it's a long press or just a click)
             this.draggingIndex = clickedIndex;
             this.hasMoved = false; // Reset movement tracking
