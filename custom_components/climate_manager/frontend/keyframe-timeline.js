@@ -132,6 +132,8 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         this.instanceId = Math.random().toString(36).substring(7); // Unique instance ID for debugging
         this.lastClickY = 0;
         this.justDeletedKeyframe = false; // Prevent dblclick from adding after delete
+        this.windowDragMoveHandler = undefined;
+        this.windowDragUpHandler = undefined;
         this.holdStartX = 0;
         this.holdStartY = 0;
         this.hoverRenderPending = false;
@@ -856,6 +858,29 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         const ratio = (time - beforeKf.time) / (afterKf.time - beforeKf.time);
         return beforeKf.value + (afterKf.value - beforeKf.value) * ratio;
     }
+    attachWindowDragListeners() {
+        this.detachWindowDragListeners();
+        this.windowDragMoveHandler = (event) => {
+            if (event.target !== this.canvas)
+                this.handleCanvasMouseMove(event);
+        };
+        this.windowDragUpHandler = (event) => {
+            if (event.target !== this.canvas)
+                this.handleCanvasMouseUp(event);
+        };
+        window.addEventListener('mousemove', this.windowDragMoveHandler);
+        window.addEventListener('mouseup', this.windowDragUpHandler);
+    }
+    detachWindowDragListeners() {
+        if (this.windowDragMoveHandler) {
+            window.removeEventListener('mousemove', this.windowDragMoveHandler);
+            this.windowDragMoveHandler = undefined;
+        }
+        if (this.windowDragUpHandler) {
+            window.removeEventListener('mouseup', this.windowDragUpHandler);
+            this.windowDragUpHandler = undefined;
+        }
+    }
     handleCanvasMouseDown(e) {
         if (!this.canvas || this.collapsed || this.readonly)
             return;
@@ -902,6 +927,8 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
             return distance < 20;
         });
         if (clickedIndex >= 0) {
+            if (e instanceof MouseEvent)
+                this.attachWindowDragListeners();
             // Check for double-click to delete (desktop)
             if (e instanceof MouseEvent) {
                 const currentTime = Date.now();
@@ -935,6 +962,8 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         // Check if clicking on a segment (line between two keyframes)
         const segmentIndex = this.findSegmentAtPoint(x, y, rect);
         if (segmentIndex >= 0) {
+            if (e instanceof MouseEvent)
+                this.attachWindowDragListeners();
             // Prepare to drag segment
             this.draggingSegment = {
                 startIndex: segmentIndex,
@@ -1127,6 +1156,7 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         e.preventDefault();
     }
     handleCanvasMouseUp(e) {
+        this.detachWindowDragListeners();
         this.clearHoldTimer();
         this.hideHoverTooltip();
         // Handle segment dragging completion
@@ -1175,10 +1205,8 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         this.isPanning = false; // Reset panning state
     }
     handleCanvasMouseLeave(e) {
-        // Clear hover tooltip overlay
+        // Leaving the canvas must not terminate an active drag.
         this.hideHoverTooltip();
-        // Also handle mouseup logic if needed
-        this.handleCanvasMouseUp(e);
     }
     handleCanvasClick(e) {
         if (!this.canvas || this.collapsed || this.readonly)
