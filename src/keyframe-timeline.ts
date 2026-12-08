@@ -665,7 +665,7 @@ export class KeyframeTimeline extends LitElement {
     const leftMargin = 35;
     const yAxisWidth = 35;
     const rightMargin = 35;
-    const topMargin = 25;
+    const topMargin = 45;
     const bottomMargin = 25;
     const graphHeight = rect.height - labelHeight - topMargin - bottomMargin;
     // Use canvas width (not rect width which is clipped by scroll container)
