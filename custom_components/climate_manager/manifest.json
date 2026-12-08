@@ -2,7 +2,7 @@
     "domain":  "climate_manager",
     "name":  "Climate Manager",
     "codeowners":  [
-                       "@kneave"
+                       "@deam0n"
                    ],
     "config_flow":  true,
     "dependencies":  [
@@ -12,7 +12,7 @@
     "documentation":  "https://github.com/deam0n/climate-manager",
     "integration_type":  "hub",
     "iot_class":  "local_polling",
-    "issue_tracker":  "https://github.com/kneave/climate-manager/issues",
+    "issue_tracker":  "https://github.com/deam0n/climate-manager/issues",
     "requirements":  [
 
                      ],
