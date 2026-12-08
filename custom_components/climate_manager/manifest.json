@@ -1,20 +1,18 @@
 {
-    "domain":  "climate_manager",
-    "name":  "Climate Manager",
-    "codeowners":  [
-                       "@deam0n"
-                   ],
-    "config_flow":  true,
-    "dependencies":  [
-                         "climate",
-                         "http"
-                     ],
-    "documentation":  "https://github.com/deam0n/climate-manager",
-    "integration_type":  "hub",
-    "iot_class":  "local_polling",
-    "issue_tracker":  "https://github.com/deam0n/climate-manager/issues",
-    "requirements":  [
-
-                     ],
-    "version":  "1.15.1"
+    "domain": "climate_manager",
+    "name": "Climate Manager",
+    "codeowners": [
+        "@deam0n"
+    ],
+    "config_flow": true,
+    "dependencies": [
+        "climate",
+        "http"
+    ],
+    "documentation": "https://github.com/deam0n/climate-manager",
+    "integration_type": "hub",
+    "iot_class": "local_polling",
+    "issue_tracker": "https://github.com/deam0n/climate-manager/issues",
+    "requirements": [],
+    "version": "1.15.2"
 }
