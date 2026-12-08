@@ -1,10 +1,10 @@
-"""Constants for the Climate Scheduler integration."""
+"""Constants for the Climate Manager integration."""
 
-DOMAIN = "climate_scheduler"
+DOMAIN = "climate_manager"
 
 # Storage
 STORAGE_VERSION = 1
-STORAGE_KEY = "climate_scheduler_data"
+STORAGE_KEY = "climate_manager_data"
 
 # Default schedule nodes (time in HH:MM format, temp in Celsius)
 DEFAULT_SCHEDULE = []

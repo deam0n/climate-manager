@@ -1,4 +1,4 @@
-"""The Climate Scheduler integration."""
+"""The Climate Manager integration."""
 import logging
 import json
 import time
@@ -115,7 +115,7 @@ async def _async_setup_common(hass: HomeAssistant) -> None:
             await _register_frontend_resources(hass)
             return
         _LOGGER.warning(
-            "Climate Scheduler services flagged as registered but missing %s; re-registering services",
+            "Climate Manager services flagged as registered but missing %s; re-registering services",
             missing,
         )
         hass.data[DOMAIN]["services_registered"] = False
@@ -197,7 +197,7 @@ async def _register_frontend_resources(hass: HomeAssistant) -> None:
             _LOGGER.info("Lovelace YAML mode detected, card must be registered manually")
             
             # Check if the card is already registered in YAML
-            base_url = f"/{DOMAIN}/static/climate-scheduler-card.js"
+            base_url = f"/{DOMAIN}/static/climate-manager-card.js"
             card_already_registered = False
             
             try:
@@ -225,17 +225,17 @@ async def _register_frontend_resources(hass: HomeAssistant) -> None:
                     "create",
                     {
                         "notification_id": f"{DOMAIN}_yaml_mode",
-                        "title": "Climate Scheduler: Manual Card Registration Required",
+                        "title": "Climate Manager: Manual Card Registration Required",
                         "message": (
                             "Your Lovelace dashboard is configured via YAML mode. "
-                            "The Climate Scheduler card cannot be auto-registered.\n\n"
+                            "The Climate Manager card cannot be auto-registered.\n\n"
                             "**To add the card manually:**\n\n"
                             "Add this to your Lovelace resources configuration:\n\n"
                             f"```yaml\n"
                             f"lovelace:\n"
                             f"  mode: yaml\n"
                             f"  resources:\n"
-                            f"    - url: /{DOMAIN}/static/climate-scheduler-card.js?v={frontend_version}\n"
+                            f"    - url: /{DOMAIN}/static/climate-manager-card.js?v={frontend_version}\n"
                             f"      type: module\n"
                             f"```\n\n"
                             "Then restart Home Assistant and refresh your browser."
@@ -250,14 +250,14 @@ async def _register_frontend_resources(hass: HomeAssistant) -> None:
 
         # Build URL with version for cache busting
         # Use the integration-hosted static path we just registered
-        base_url = f"/{DOMAIN}/static/climate-scheduler-card.js"
+        base_url = f"/{DOMAIN}/static/climate-manager-card.js"
         url = f"{base_url}?v={frontend_version}"
         
         # Check for old standalone card installations and remove them
         old_card_patterns = [
-            "/hacsfiles/climate-scheduler/",
-            "/local/community/climate-scheduler/",
-            "climate-scheduler-card.js",
+            "/hacsfiles/climate-manager/",
+            "/local/community/climate-manager/",
+            "climate-manager-card.js",
             f"/{DOMAIN}/static/"
         ]
         
@@ -322,7 +322,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up Climate Scheduler from a config entry."""
+    """Set up Climate Manager from a config entry."""
     await _async_setup_common(hass)
     
     # Get current version from manifest

@@ -1,4 +1,4 @@
-"""Storage management for Climate Scheduler."""
+"""Storage management for Climate Manager."""
 import logging
 import copy
 import re
@@ -948,8 +948,8 @@ class ScheduleStorage:
         from homeassistant.helpers import entity_registry as er
         entity_registry = er.async_get(self.hass)
         
-        # Find all climate_scheduler rate sensors
-        climate_scheduler_sensors = [
+        # Find all climate_manager rate sensors
+        climate_manager_sensors = [
             entry
             for entry in entity_registry.entities.values()
             if entry.platform == DOMAIN 
@@ -959,8 +959,8 @@ class ScheduleStorage:
         
         # If auto-creation is disabled and user confirmed, delete ALL
         if not auto_creation_enabled and confirm_delete_all:
-            _LOGGER.debug(f"Auto-creation disabled and confirmed - deleting all {len(climate_scheduler_sensors)} derivative sensors")
-            for entry in climate_scheduler_sensors:
+            _LOGGER.debug(f"Auto-creation disabled and confirmed - deleting all {len(climate_manager_sensors)} derivative sensors")
+            for entry in climate_manager_sensors:
                 try:
                     entity_registry.async_remove(entry.entity_id)
                     deleted_sensors.append(entry.entity_id)
@@ -982,15 +982,15 @@ class ScheduleStorage:
                 "deleted_count": 0,
                 "deleted_sensors": [],
                 "errors": [],
-                "message": f"Auto-creation is disabled. Found {len(climate_scheduler_sensors)} derivative sensors. Set confirm_delete_all=true to delete all.",
+                "message": f"Auto-creation is disabled. Found {len(climate_manager_sensors)} derivative sensors. Set confirm_delete_all=true to delete all.",
                 "requires_confirmation": True
             }
         
         # Otherwise, only delete sensors for entities that no longer exist
-        for entry in climate_scheduler_sensors:
-            # Extract climate entity from unique_id: climate_scheduler_bedroom_rate -> climate.bedroom
+        for entry in climate_manager_sensors:
+            # Extract climate entity from unique_id: climate_manager_bedroom_rate -> climate.bedroom
             unique_id = entry.unique_id
-            entity_name = unique_id.replace("climate_scheduler_", "").replace("_rate", "")
+            entity_name = unique_id.replace("climate_manager_", "").replace("_rate", "")
             climate_entity_id = f"climate.{entity_name}"
             
             if climate_entity_id not in all_entity_ids:

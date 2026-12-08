@@ -1,4 +1,4 @@
-"""Switch platform for Climate Scheduler - Exposes schedules in scheduler-component format."""
+"""Switch platform for Climate Manager - Exposes schedules in scheduler-component format."""
 import logging
 import hashlib
 from datetime import datetime, time, timedelta
@@ -21,7 +21,7 @@ async def async_setup_entry(
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up Climate Scheduler switch entities from a config entry."""
+    """Set up Climate Manager switch entities from a config entry."""
     from homeassistant.helpers import entity_registry as er
     
     storage = hass.data[DOMAIN]["storage"]
@@ -35,9 +35,9 @@ async def async_setup_entry(
         if entry.platform != DOMAIN or entry.domain != "switch":
             continue
         
-        # Old entities have unique_id like "climate_scheduler_schedule_bathroom"
-        # New entities have unique_id like "climate_scheduler_schedule_climate.bathroom_abc123"
-        # or "climate_scheduler_schedule_Bathroom_abc123"
+        # Old entities have unique_id like "climate_manager_schedule_bathroom"
+        # New entities have unique_id like "climate_manager_schedule_climate.bathroom_abc123"
+        # or "climate_manager_schedule_Bathroom_abc123"
         if entry.unique_id and entry.unique_id.startswith(f"{DOMAIN}_schedule_"):
             # Check if it's missing the token (no underscore followed by 6 hex chars at the end)
             parts = entry.unique_id.split("_")
@@ -61,7 +61,7 @@ async def async_setup_entry(
         if group_data.get("ignored", False):
             continue
         
-        switches.append(ClimateSchedulerSwitch(
+        switches.append(ClimateManagerSwitch(
             hass,
             coordinator,
             storage,
@@ -74,7 +74,7 @@ async def async_setup_entry(
         _LOGGER.info(f"Created {len(switches)} scheduler switch entities")
 
 
-class ClimateSchedulerSwitch(CoordinatorEntity, SwitchEntity):
+class ClimateManagerSwitch(CoordinatorEntity, SwitchEntity):
     """Switch entity that exposes a climate schedule in scheduler-component format."""
 
     def __init__(
@@ -415,7 +415,7 @@ class ClimateSchedulerSwitch(CoordinatorEntity, SwitchEntity):
         return {
             "identifiers": {(DOMAIN, f"scheduler_{self._group_name}")},
             "name": self._attr_name,
-            "manufacturer": "Climate Scheduler",
+            "manufacturer": "Climate Manager",
             "model": "Schedule Controller",
             "sw_version": "1.0",
         }

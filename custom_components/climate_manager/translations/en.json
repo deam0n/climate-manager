@@ -1,10 +1,10 @@
 {
-  "title": "Climate Scheduler",
+  "title": "Climate Manager",
   "config": {
     "step": {
       "user": {
-        "title": "Configure Climate Scheduler",
-        "description": "Climate Scheduler is ready to use. No additional configuration needed."
+        "title": "Configure Climate Manager",
+        "description": "Climate Manager is ready to use. No additional configuration needed."
       }
     }
   },
@@ -75,12 +75,12 @@
     },
     "reload_integration": {
       "name": "Reload integration (Dev)",
-      "description": "Reload the Climate Scheduler integration (development only)"
+      "description": "Reload the Climate Manager integration (development only)"
     }
     ,
     "reregister_card": {
       "name": "Reregister card",
-      "description": "Automatically registers the Climate Scheduler card in Lovelace resources. Removes any existing registrations and creates a fresh entry."
+      "description": "Automatically registers the Climate Manager card in Lovelace resources. Removes any existing registrations and creates a fresh entry."
     }
     ,
     "recreate_all_sensors": {
@@ -145,7 +145,7 @@
     },
     "factory_reset": {
       "name": "Factory reset",
-      "description": "Reset all Climate Scheduler data to a fresh state (destructive)"
+      "description": "Reset all Climate Manager data to a fresh state (destructive)"
     }
   }
 }

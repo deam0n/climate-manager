@@ -1,4 +1,4 @@
-"""Sensor platform for Climate Scheduler."""
+"""Sensor platform for Climate Manager."""
 import logging
 from datetime import timedelta
 from typing import Any
@@ -29,7 +29,7 @@ async def async_setup_entry(
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up Climate Scheduler sensors from a config entry."""
+    """Set up Climate Manager sensors from a config entry."""
     from homeassistant.helpers import device_registry as dr, entity_registry as er
     
     storage = hass.data[DOMAIN]["storage"]
@@ -70,7 +70,7 @@ async def async_setup_entry(
         
         # Create main temperature rate sensor
         _LOGGER.debug(f"Creating derivative sensor for {entity_id}")
-        sensors.append(ClimateSchedulerRateSensor(hass, entity_id, entity_id, "current_temperature", device_id))
+        sensors.append(ClimateManagerRateSensor(hass, entity_id, entity_id, "current_temperature", device_id))
         
         if device_id:
             # Find all sensor entities on the same device
@@ -86,7 +86,7 @@ async def async_setup_entry(
             # Create derivative sensors for floor temperature sensors
             for floor_sensor in device_sensors:
                 _LOGGER.debug(f"Creating floor derivative sensor for {entity_id} tracking {floor_sensor.entity_id}")
-                sensors.append(ClimateSchedulerRateSensor(
+                sensors.append(ClimateManagerRateSensor(
                     hass, 
                     entity_id,  # Associated climate entity
                     floor_sensor.entity_id,  # Floor sensor to track
@@ -100,7 +100,7 @@ async def async_setup_entry(
         async_add_entities(sensors, True)
 
 
-class ClimateSchedulerRateSensor(SensorEntity):
+class ClimateManagerRateSensor(SensorEntity):
     """Sensor that tracks the rate of temperature change for a climate entity."""
 
     def __init__(
@@ -128,9 +128,9 @@ class ClimateSchedulerRateSensor(SensorEntity):
         if is_floor:
             # For floor sensors, include the floor sensor name in unique_id to avoid collisions
             floor_sensor_name = source_entity_id.split(".")[-1]
-            # Strip any previously-created climate_scheduler prefix to avoid recursive names
-            if floor_sensor_name.startswith("climate_scheduler_"):
-                floor_sensor_name = floor_sensor_name[len("climate_scheduler_") :]
+            # Strip any previously-created climate_manager prefix to avoid recursive names
+            if floor_sensor_name.startswith("climate_manager_"):
+                floor_sensor_name = floor_sensor_name[len("climate_manager_") :]
             # Strip trailing _rate if present
             if floor_sensor_name.endswith("_rate"):
                 floor_sensor_name = floor_sensor_name[: -len("_rate")]
@@ -147,10 +147,10 @@ class ClimateSchedulerRateSensor(SensorEntity):
             suffix = "Rate"
             unique_suffix = "rate"
         
-        _LOGGER.debug(f"Creating sensor climate_scheduler_{entity_name}_{unique_suffix} with device_id: {device_id}")
+        _LOGGER.debug(f"Creating sensor climate_manager_{entity_name}_{unique_suffix} with device_id: {device_id}")
         
-        self._attr_name = f"Climate Scheduler {friendly_name} {suffix}"
-        self._attr_unique_id = f"climate_scheduler_{entity_name}_{unique_suffix}"
+        self._attr_name = f"Climate Manager {friendly_name} {suffix}"
+        self._attr_unique_id = f"climate_manager_{entity_name}_{unique_suffix}"
         # Let Home Assistant manage the `entity_id` from the `unique_id`
         self._attr_device_class = None  # No standard device class for rate
         self._attr_state_class = SensorStateClass.MEASUREMENT
@@ -288,8 +288,8 @@ class ColdestEntitySensor(SensorEntity):
         self._storage = storage
         self._coordinator = coordinator
         
-        self._attr_name = "Climate Scheduler Coldest Entity"
-        self._attr_unique_id = "climate_scheduler_coldest_entity"
+        self._attr_name = "Climate Manager Coldest Entity"
+        self._attr_unique_id = "climate_manager_coldest_entity"
         # Let Home Assistant manage the `entity_id` from the `unique_id`
         self._attr_device_class = SensorDeviceClass.TEMPERATURE
         self._attr_state_class = SensorStateClass.MEASUREMENT
@@ -377,8 +377,8 @@ class WarmestEntitySensor(SensorEntity):
         self._storage = storage
         self._coordinator = coordinator
         
-        self._attr_name = "Climate Scheduler Warmest Entity"
-        self._attr_unique_id = "climate_scheduler_warmest_entity"
+        self._attr_name = "Climate Manager Warmest Entity"
+        self._attr_unique_id = "climate_manager_warmest_entity"
         # Let Home Assistant manage the `entity_id` from the `unique_id`
         self._attr_device_class = SensorDeviceClass.TEMPERATURE
         self._attr_state_class = SensorStateClass.MEASUREMENT

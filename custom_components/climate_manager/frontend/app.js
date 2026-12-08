@@ -6,11 +6,11 @@
 // Helper function to get the correct document root for DOM queries
 function getDocumentRoot() {
     // If panel is using shadow DOM (LitElement), use shadowRoot
-    if (window.climateSchedulerPanelRoot?.shadowRoot) {
-        return window.climateSchedulerPanelRoot.shadowRoot;
+    if (window.climateManagerPanelRoot?.shadowRoot) {
+        return window.climateManagerPanelRoot.shadowRoot;
     }
     // Otherwise use the panel element directly or document
-    return window.climateSchedulerPanelRoot || document;
+    return window.climateManagerPanelRoot || document;
 }
 
 function normalizeGroupsPayload(result) {
@@ -149,7 +149,7 @@ function debugLog(message, type = 'info') {
 
     const shouldMirrorToConsole = typeof message === 'string' && (message.includes('[Undo]') || message.includes('[Dialog]'));
     if (shouldMirrorToConsole) {
-        const consoleMessage = `[Climate Scheduler ${timestamp}] ${message}`;
+        const consoleMessage = `[Climate Manager ${timestamp}] ${message}`;
         if (type === 'error') {
             console.error(consoleMessage);
         } else if (type === 'warning') {
@@ -263,7 +263,7 @@ async function initApp() {
         // Allow regular users to finish loading the dashboard.
         try {
             await haAPI.subscribeToEvents(
-                'climate_scheduler_profile_changed',
+                'climate_manager_profile_changed',
                 handleProfileChanged
             );
         } catch (error) {
@@ -271,7 +271,7 @@ async function initApp() {
                 throw error;
             }
             console.warn(
-                '[Climate Scheduler] Profile-change notifications unavailable ' +
+                '[Climate Manager] Profile-change notifications unavailable ' +
                 'for this user. Refresh to see external profile changes.'
             );
         }
@@ -779,7 +779,7 @@ async function loadKeyframeTimeline() {
     try {
         // Get the base path from where scripts are loaded (same as graph.js, ha-api.js)
         // We can infer this from the current location or use a known path
-        const basePath = '/climate_scheduler/static';
+        const basePath = '/climate_manager/static';
         // Try to get version from graph.js or ha-api.js script tags
         let version = null;
         const scripts = document.querySelectorAll('script[src*="graph.js"], script[src*="ha-api.js"]');
@@ -3124,8 +3124,8 @@ async function loadClimateDialog() {
     if (climateDialogLoaded) return;
     
     try {
-        const basePath = '/climate_scheduler/static';
-        const version = window.climateSchedulerVersion || Date.now();
+        const basePath = '/climate_manager/static';
+        const version = window.climateManagerVersion || Date.now();
         const script = document.createElement('script');
         script.type = 'module';
         script.src = `${basePath}/climate-dialog.js?v=${version}`;
@@ -5356,7 +5356,7 @@ function setupEventListeners() {
         reloadIntegrationMenu.addEventListener('click', async () => {
             if (dropdownMenu) dropdownMenu.style.display = 'none';
             try {
-                await haAPI.callService('climate_scheduler', 'reload_integration', {});
+                await haAPI.callService('climate_manager', 'reload_integration', {});
                 showToast('Integration reloaded successfully', 'success');
             } catch (error) {
                 console.error('Failed to reload integration:', error);
@@ -6299,7 +6299,7 @@ async function syncAllTemperatures() {
         button.disabled = true;
         button.textContent = '⟲ Syncing...';
         
-        await haAPI.callService('climate_scheduler', 'sync_all', {});
+        await haAPI.callService('climate_manager', 'sync_all', {});
         
         button.textContent = '✓ Synced!';
         setTimeout(() => {
@@ -7128,7 +7128,7 @@ async function setupSettingsPanel() {
                 
                 // Create a downloadable JSON file
                 const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-                const filename = `climate-scheduler-diagnostics-${timestamp}.json`;
+                const filename = `climate-manager-diagnostics-${timestamp}.json`;
                 const jsonString = JSON.stringify(result, null, 2);
                 const blob = new Blob([jsonString], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
@@ -7174,7 +7174,7 @@ async function setupSettingsPanel() {
                     // Ask for confirmation to delete all
                     const confirmed = confirm(
                         'Auto-creation of derivative sensors is disabled.\\n\\n' +
-                        'This will DELETE ALL climate_scheduler derivative sensors.\\n\\n' +
+                        'This will DELETE ALL climate_manager derivative sensors.\\n\\n' +
                         'Are you sure you want to continue?'
                     );
                     if (!confirmed) return;
@@ -7302,7 +7302,7 @@ async function setupSettingsPanel() {
 
                 if (cleanupAutoDownloadReports) {
                     const previewTimestamp = new Date().toISOString().replace(/[:.]/g, '-');
-                    const previewFilename = `climate-scheduler-cleanup-preview-${previewTimestamp}.json`;
+                    const previewFilename = `climate-manager-cleanup-preview-${previewTimestamp}.json`;
                     const previewBlob = new Blob([JSON.stringify(preview, null, 2)], { type: 'application/json' });
                     const previewUrl = URL.createObjectURL(previewBlob);
                     const previewDownloadLink = document.createElement('a');
@@ -7346,7 +7346,7 @@ async function setupSettingsPanel() {
 
                 if (cleanupAutoDownloadReports) {
                     const resultTimestamp = new Date().toISOString().replace(/[:.]/g, '-');
-                    const resultFilename = `climate-scheduler-cleanup-result-${resultTimestamp}.json`;
+                    const resultFilename = `climate-manager-cleanup-result-${resultTimestamp}.json`;
                     const resultBlob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
                     const resultUrl = URL.createObjectURL(resultBlob);
                     const resultDownloadLink = document.createElement('a');
@@ -7642,7 +7642,7 @@ async function loadAdvanceHistory(entityId) {
 }
 
 // Export initialization function for custom panel
-window.initClimateSchedulerApp = function(hass) {
+window.initClimateManagerApp = function(hass) {
     // Create API instance first if needed
     if (!haAPI) {
         haAPI = new HomeAssistantAPI();
@@ -7675,7 +7675,7 @@ window.updateHassConnection = function(hass) {
 const _shouldAutoInit = () => {
     // If the panel custom element is present, let panel.js call init explicitly
     try {
-        if (customElements && customElements.get && customElements.get('climate-scheduler-panel')) {
+        if (customElements && customElements.get && customElements.get('climate-manager-panel')) {
             return false;
         }
     } catch (e) {

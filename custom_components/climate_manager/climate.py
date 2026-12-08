@@ -1,4 +1,4 @@
-"""Climate platform for Climate Scheduler."""
+"""Climate platform for Climate Manager."""
 import asyncio
 import logging
 from typing import Any, Dict, List, Optional
@@ -23,7 +23,7 @@ from .storage import ScheduleStorage
 
 _LOGGER = logging.getLogger(__name__)
 
-__all__ = ["async_setup_entry", "ClimateSchedulerGroupEntity"]
+__all__ = ["async_setup_entry", "ClimateManagerGroupEntity"]
 
 
 async def async_setup_entry(
@@ -31,7 +31,7 @@ async def async_setup_entry(
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up Climate Scheduler climate entities from a config entry."""
+    """Set up Climate Manager climate entities from a config entry."""
     storage: ScheduleStorage = hass.data[DOMAIN]["storage"]
     coordinator: HeatingSchedulerCoordinator = hass.data[DOMAIN]["coordinator"]
     
@@ -62,7 +62,7 @@ async def async_setup_entry(
         
         # Create climate entity for this group (including single-entity groups)
         entities.append(
-            ClimateSchedulerGroupEntity(
+            ClimateManagerGroupEntity(
                 coordinator,
                 storage,
                 group_name,
@@ -81,7 +81,7 @@ async def async_setup_entry(
         _LOGGER.info(f"Added {len(entities)} climate scheduler group entities")
 
 
-class ClimateSchedulerGroupEntity(CoordinatorEntity, ClimateEntity):
+class ClimateManagerGroupEntity(CoordinatorEntity, ClimateEntity):
     """Climate entity representing a schedule group."""
 
     _attr_has_entity_name = True
@@ -100,7 +100,7 @@ class ClimateSchedulerGroupEntity(CoordinatorEntity, ClimateEntity):
         self._group_name = group_name
         self._attr_has_entity_name = True
         self._attr_name = f"Climate Schedule {group_name}"
-        self._attr_unique_id = f"climate_scheduler_group_{group_name.lower().replace(' ', '_')}"
+        self._attr_unique_id = f"climate_manager_group_{group_name.lower().replace(' ', '_')}"
         
         # Climate entity configuration - will be set when added to hass
         self._attr_temperature_unit = UnitOfTemperature.CELSIUS  # Default, updated in async_added_to_hass
@@ -169,11 +169,11 @@ class ClimateSchedulerGroupEntity(CoordinatorEntity, ClimateEntity):
     
     @property
     def device_info(self):
-        """Return device info to link this entity to the Climate Scheduler integration."""
+        """Return device info to link this entity to the Climate Manager integration."""
         return {
-            "identifiers": {(DOMAIN, "climate_scheduler")},
-            "name": "Climate Scheduler",
-            "manufacturer": "Climate Scheduler",
+            "identifiers": {(DOMAIN, "climate_manager")},
+            "name": "Climate Manager",
+            "manufacturer": "Climate Manager",
             "model": "Schedule Manager",
         }
     

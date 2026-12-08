@@ -20,7 +20,7 @@ body {
 
 /* CSS Variables - Use Home Assistant theme variables with dark theme fallbacks */
 :root,
-climate-scheduler-panel {
+climate-manager-panel {
     --primary-color: var(--primary-color, #03a9f4);
     --primary-dark: var(--dark-primary-color, #0288d1);
     --background: var(--card-background-color, #1e1e1e);
@@ -41,7 +41,7 @@ climate-scheduler-panel {
 
 /* Light Theme Override - only for explicit fallbacks when HA theme doesn't provide values */
 :root[data-theme="light"],
-climate-scheduler-panel[data-theme="light"] {
+climate-manager-panel[data-theme="light"] {
     --primary-color: var(--primary-color, #0288d1);
     --primary-dark: var(--dark-primary-color, #01579b);
     --background: var(--card-background-color, #fafafa);
@@ -59,7 +59,7 @@ climate-scheduler-panel[data-theme="light"] {
     --line-color: var(--warning-color, #f57c00);
 }
 
-climate-scheduler-panel {
+climate-manager-panel {
     width: 100%;
     height: 100%;
 }

@@ -1,6 +1,6 @@
 /**
  * Shared Utility Functions
- * Common utilities used across the Climate Scheduler frontend
+ * Common utilities used across the Climate Manager frontend
  */
 
 // ============================================================================

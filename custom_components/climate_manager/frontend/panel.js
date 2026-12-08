@@ -1,5 +1,5 @@
 /**
- * Climate Scheduler Custom Panel
+ * Climate Manager Custom Panel
  * Modern Home Assistant custom panel implementation (replaces legacy iframe approach)
  */
 // Version checking - detect if browser cache is stale
@@ -8,14 +8,14 @@
         const scriptUrl = document.currentScript?.src || new URL(import.meta.url).href;
         const loadedVersion = new URL(scriptUrl).searchParams.get('v');
         // Fetch the current server version
-        const response = await fetch('/climate_scheduler/static/.version');
+        const response = await fetch('/climate_manager/static/.version');
         if (response.ok) {
             const serverVersion = (await response.text()).trim().split(',')[0];
             // Compare versions - check the aren't None and if they don't match, user has stale cache
             if ((loadedVersion && serverVersion) && loadedVersion !== serverVersion) {
-                console.warn('[Climate Scheduler] Version mismatch detected. Loaded:', loadedVersion, 'Server:', serverVersion);
+                console.warn('[Climate Manager] Version mismatch detected. Loaded:', loadedVersion, 'Server:', serverVersion);
                 // Store in sessionStorage to avoid showing repeatedly
-                const notificationKey = 'climate_scheduler_refresh_shown';
+                const notificationKey = 'climate_manager_refresh_shown';
                 const shownVersion = sessionStorage.getItem(notificationKey);
                 if (shownVersion !== serverVersion) {
                     // Show persistent notification
@@ -24,20 +24,20 @@
                         cancelable: false,
                         composed: true,
                         detail: {
-                            message: 'Climate Scheduler has been updated. Please refresh your browser (Ctrl+F5 or Cmd+Shift+R) to load the new version.',
+                            message: 'Climate Manager has been updated. Please refresh your browser (Ctrl+F5 or Cmd+Shift+R) to load the new version.',
                             duration: 0 // Persistent notification
                         }
                     });
                     document.body.dispatchEvent(event);
                     // Mark as shown for this session
                     sessionStorage.setItem(notificationKey, serverVersion);
-                    console.info('[Climate Scheduler] Refresh notification displayed');
+                    console.info('[Climate Manager] Refresh notification displayed');
                 }
             }
         }
     }
     catch (e) {
-        console.warn('[Climate Scheduler] Version check failed:', e);
+        console.warn('[Climate Manager] Version check failed:', e);
     }
 })();
 // Load other JavaScript files
@@ -83,11 +83,11 @@ const loadScripts = () => {
     }).then(() => {
         scriptsLoaded = true;
     }).catch(error => {
-        console.error('Failed to load Climate Scheduler scripts:', error);
+        console.error('Failed to load Climate Manager scripts:', error);
         throw error;
     });
 };
-class ClimateSchedulerPanel extends HTMLElement {
+class ClimateManagerPanel extends HTMLElement {
     constructor() {
         super();
         this._hass = null;
@@ -106,7 +106,7 @@ class ClimateSchedulerPanel extends HTMLElement {
     async connectedCallback() {
         this.render();
         // Store reference to this panel element globally so app.js can query within it
-        window.climateSchedulerPanelRoot = this;
+        window.climateManagerPanelRoot = this;
         // Wait for scripts to load before initializing
         try {
             await loadScripts();
@@ -135,20 +135,20 @@ class ClimateSchedulerPanel extends HTMLElement {
                     else {
                         version = '(manual)';
                     }
-                    versionElement.textContent = `Climate Scheduler ${version}`;
+                    versionElement.textContent = `Climate Manager ${version}`;
                 }
                 catch (e) {
                     console.warn('Failed to determine version:', e);
-                    versionElement.textContent = 'Climate Scheduler';
+                    versionElement.textContent = 'Climate Manager';
                 }
             }
             // Initialize the app when panel is loaded and scripts are ready
-            if (window.initClimateSchedulerApp) {
-                window.initClimateSchedulerApp(this.hass);
+            if (window.initClimateManagerApp) {
+                window.initClimateManagerApp(this.hass);
             }
         }
         catch (error) {
-            console.error('Failed to initialize Climate Scheduler:', error);
+            console.error('Failed to initialize Climate Manager:', error);
         }
     }
     set hass(value) {
@@ -502,7 +502,7 @@ class ClimateSchedulerPanel extends HTMLElement {
                                             <label>
                                                 <input type="checkbox" id="create-derivative-sensors" style="margin-right: 8px;"> Auto-create derivative sensors
                                             </label>
-                                            <p class="settings-description" style="margin-top: 5px; font-size: 0.85rem;">When enabled, creates sensor.climate_scheduler_[name]_rate for each thermostat to track temperature change rate (°C/h)</p>
+                                            <p class="settings-description" style="margin-top: 5px; font-size: 0.85rem;">When enabled, creates sensor.climate_manager_[name]_rate for each thermostat to track temperature change rate (°C/h)</p>
                                         </div>
                                     </div>
                                     
@@ -583,8 +583,8 @@ class ClimateSchedulerPanel extends HTMLElement {
                     </div>
 
                     <footer>
-                        <img alt="Integration Usage" src="https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=integration%20usage&suffix=%20installs&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.climate_scheduler.total" />
-                            <p><span id="version-info">Climate Scheduler</span>, created by <a href="https://neave.engineering" target="_blank" rel="noopener noreferrer" style="color: var(--primary)">Keegan Neave</a></p>
+                        <img alt="Integration Usage" src="https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=integration%20usage&suffix=%20installs&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.climate_manager.total" />
+                            <p><span id="version-info">Climate Manager</span>, created by <a href="https://neave.engineering" target="_blank" rel="noopener noreferrer" style="color: var(--primary)">Keegan Neave</a></p>
                             <p><a href="https://www.buymeacoffee.com/kneave" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">☕ Buy me a coffee</a></p>
                         </div>
                     </footer>
@@ -594,5 +594,5 @@ class ClimateSchedulerPanel extends HTMLElement {
         }
     }
 }
-customElements.define('climate-scheduler-panel', ClimateSchedulerPanel);
+customElements.define('climate-manager-panel', ClimateManagerPanel);
 //# sourceMappingURL=panel.js.map

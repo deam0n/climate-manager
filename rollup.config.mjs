@@ -5,7 +5,7 @@ export default [
   {
     input: 'src/climate-scheduler-card.ts',
     output: {
-      file: 'custom_components/climate_scheduler/frontend/climate-scheduler-card.js',
+      file: 'custom_components/climate_manager/frontend/climate-manager-card.js',
       format: 'es',
       sourcemap: true
     },
@@ -21,7 +21,7 @@ export default [
   {
     input: 'src/keyframe-timeline.ts',
     output: {
-      file: 'custom_components/climate_scheduler/frontend/keyframe-timeline.js',
+      file: 'custom_components/climate_manager/frontend/keyframe-timeline.js',
       format: 'es',
       sourcemap: true
     },
@@ -37,7 +37,7 @@ export default [
   {
     input: 'src/panel.ts',
     output: {
-      file: 'custom_components/climate_scheduler/frontend/panel.js',
+      file: 'custom_components/climate_manager/frontend/panel.js',
       format: 'es',
       sourcemap: true
     },
@@ -53,7 +53,7 @@ export default [
   {
     input: 'src/climate-dialog.ts',
     output: {
-      file: 'custom_components/climate_scheduler/frontend/climate-dialog.js',
+      file: 'custom_components/climate_manager/frontend/climate-dialog.js',
       format: 'es',
       sourcemap: true
     },

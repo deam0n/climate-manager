@@ -1,8 +1,8 @@
 {
-  "name": "climate-scheduler",
+  "name": "climate-manager",
   "version": "1.15.0",
   "private": true,
-  "description": "Climate Scheduler for Home Assistant",
+  "description": "Climate Manager for Home Assistant",
   "scripts": {
     "build": "rollup -c",
     "watch": "rollup -c --watch",

@@ -73,7 +73,7 @@ const t=t=>(e,o)=>{ void 0!==o?o.addInitializer(()=>{customElements.define(t,e);
  */function r(r){return n({...r,state:true,attribute:false})}
 
 /**
- * Climate Scheduler Card
+ * Climate Manager Card
  */
 // Version checking - detect if browser cache is stale
 (async function () {
@@ -81,14 +81,14 @@ const t=t=>(e,o)=>{ void 0!==o?o.addInitializer(()=>{customElements.define(t,e);
         const scriptUrl = document.currentScript?.src || new URL(import.meta.url).href;
         const loadedVersion = new URL(scriptUrl).searchParams.get('v');
         // Fetch the current server version
-        const response = await fetch('/climate_scheduler/static/.version');
+        const response = await fetch('/climate_manager/static/.version');
         if (response.ok) {
             const serverVersion = (await response.text()).trim().split(',')[0];
             // Compare versions - if they don't match, user has stale cache
             if (loadedVersion && serverVersion && loadedVersion !== serverVersion) {
-                console.warn('[Climate Scheduler] Version mismatch detected. Loaded:', loadedVersion, 'Server:', serverVersion);
+                console.warn('[Climate Manager] Version mismatch detected. Loaded:', loadedVersion, 'Server:', serverVersion);
                 // Store in sessionStorage to avoid showing repeatedly
-                const notificationKey = 'climate_scheduler_refresh_shown';
+                const notificationKey = 'climate_manager_refresh_shown';
                 const shownVersion = sessionStorage.getItem(notificationKey);
                 if (shownVersion !== serverVersion) {
                     // Show persistent notification
@@ -98,22 +98,22 @@ const t=t=>(e,o)=>{ void 0!==o?o.addInitializer(()=>{customElements.define(t,e);
                         composed: true
                     });
                     event.detail = {
-                        message: 'Climate Scheduler has been updated. Please refresh your browser (Ctrl+F5 or Cmd+Shift+R) to load the new version.',
+                        message: 'Climate Manager has been updated. Please refresh your browser (Ctrl+F5 or Cmd+Shift+R) to load the new version.',
                         duration: 0 // Persistent notification
                     };
                     document.body.dispatchEvent(event);
                     // Mark as shown for this session
                     sessionStorage.setItem(notificationKey, serverVersion);
-                    console.info('[Climate Scheduler] Refresh notification displayed');
+                    console.info('[Climate Manager] Refresh notification displayed');
                 }
             }
         }
     }
     catch (e) {
-        console.warn('[Climate Scheduler] Version check failed:', e);
+        console.warn('[Climate Manager] Version check failed:', e);
     }
 })();
-let ClimateSchedulerCard = class ClimateSchedulerCard extends i {
+let ClimateManagerCard = class ClimateManagerCard extends i {
     static getConfigElement() { return null; }
     static getStubConfig() { return {}; }
     constructor() {
@@ -128,20 +128,20 @@ let ClimateSchedulerCard = class ClimateSchedulerCard extends i {
     _registerCard() {
         try {
             window.customCards = window.customCards || [];
-            const cardType = 'climate-scheduler-card';
+            const cardType = 'climate-manager-card';
             const exists = window.customCards.some((c) => c.type === cardType);
             if (!exists) {
                 window.customCards.push({
                     type: cardType,
-                    name: 'Climate Scheduler Card',
-                    description: 'Full Climate Scheduler UI as a Lovelace card',
+                    name: 'Climate Manager Card',
+                    description: 'Full Climate Manager UI as a Lovelace card',
                     preview: false,
                 });
-                console.info('[Climate Scheduler] Card registered in picker');
+                console.info('[Climate Manager] Card registered in picker');
             }
         }
         catch (e) {
-            console.error('[Climate Scheduler] Failed to register card in picker:', e);
+            console.error('[Climate Manager] Failed to register card in picker:', e);
         }
     }
     setConfig(config) {
@@ -176,11 +176,11 @@ let ClimateSchedulerCard = class ClimateSchedulerCard extends i {
             return b `
         <div class="wrapper">
           <div class="message error">
-            <h3>❌ Climate Scheduler Integration Not Found</h3>
-            <p>This card requires the Climate Scheduler integration to be installed.</p>
+            <h3>❌ Climate Manager Integration Not Found</h3>
+            <p>This card requires the Climate Manager integration to be installed.</p>
             <p>Install it from HACS or visit: 
-              <a href="https://github.com/kneave/climate-scheduler" target="_blank">
-                github.com/kneave/climate-scheduler
+              <a href="https://github.com/kneave/climate-manager" target="_blank">
+                github.com/kneave/climate-manager
               </a>
             </p>
           </div>
@@ -189,10 +189,10 @@ let ClimateSchedulerCard = class ClimateSchedulerCard extends i {
         }
         return b `
       <div class="wrapper">
-        <climate-scheduler-panel 
+        <climate-manager-panel 
           .hass=${this.hass} 
           embed="1">
-        </climate-scheduler-panel>
+        </climate-manager-panel>
       </div>
     `;
     }
@@ -201,8 +201,8 @@ let ClimateSchedulerCard = class ClimateSchedulerCard extends i {
         if (!this.hass) {
             return;
         }
-        // Check if climate_scheduler domain services exist
-        this._hasIntegration = this.hass.services?.climate_scheduler !== undefined;
+        // Check if climate_manager domain services exist
+        this._hasIntegration = this.hass.services?.climate_manager !== undefined;
         if (!this._hasIntegration) {
             this.requestUpdate();
             return;
@@ -212,11 +212,11 @@ let ClimateSchedulerCard = class ClimateSchedulerCard extends i {
             // Determine base path - try integration-hosted static path first, fallback to standalone
             const scriptUrl = import.meta.url;
             // Integration registers frontend at /<domain>/static
-            const basePath = '/climate_scheduler/static';
+            const basePath = '/climate_manager/static';
             // Only accept the integration-hosted static path; do not fallback.
             const testResponse = await fetch(`${basePath}/.version`);
             if (!testResponse.ok) {
-                throw new Error('Integration frontend not found at /climate_scheduler/static');
+                throw new Error('Integration frontend not found at /climate_manager/static');
             }
             const hacstag = new URL(scriptUrl).searchParams.get('hacstag');
             const versionParam = new URL(scriptUrl).searchParams.get('v');
@@ -246,7 +246,7 @@ let ClimateSchedulerCard = class ClimateSchedulerCard extends i {
             else if (!versionString && hacstag) {
                 versionString = hacstag;
             }
-            if (!customElements.get('climate-scheduler-panel')) {
+            if (!customElements.get('climate-manager-panel')) {
                 await import(`${basePath}/panel.js?v=${versionString}`);
             }
             this._panelLoaded = true;
@@ -255,7 +255,7 @@ let ClimateSchedulerCard = class ClimateSchedulerCard extends i {
         catch (e) {
             this._errorMessage = b `
         Failed to load panel module: ${e.message}<br>
-        Make sure the Climate Scheduler integration is installed and the frontend is available at /climate_scheduler/static
+        Make sure the Climate Manager integration is installed and the frontend is available at /climate_manager/static
       `;
             this.requestUpdate();
         }
@@ -264,7 +264,7 @@ let ClimateSchedulerCard = class ClimateSchedulerCard extends i {
         return 10;
     }
 };
-ClimateSchedulerCard.styles = i$3 `
+ClimateManagerCard.styles = i$3 `
     :host {
       display: block;
     }
@@ -290,22 +290,22 @@ ClimateSchedulerCard.styles = i$3 `
   `;
 __decorate([
     n({ type: Object })
-], ClimateSchedulerCard.prototype, "hass", void 0);
+], ClimateManagerCard.prototype, "hass", void 0);
 __decorate([
     r()
-], ClimateSchedulerCard.prototype, "_config", void 0);
+], ClimateManagerCard.prototype, "_config", void 0);
 __decorate([
     r()
-], ClimateSchedulerCard.prototype, "_hasIntegration", void 0);
+], ClimateManagerCard.prototype, "_hasIntegration", void 0);
 __decorate([
     r()
-], ClimateSchedulerCard.prototype, "_errorMessage", void 0);
+], ClimateManagerCard.prototype, "_errorMessage", void 0);
 __decorate([
     r()
-], ClimateSchedulerCard.prototype, "_panelLoaded", void 0);
-ClimateSchedulerCard = __decorate([
-    t('climate-scheduler-card')
-], ClimateSchedulerCard);
+], ClimateManagerCard.prototype, "_panelLoaded", void 0);
+ClimateManagerCard = __decorate([
+    t('climate-manager-card')
+], ClimateManagerCard);
 
-export { ClimateSchedulerCard };
-//# sourceMappingURL=climate-scheduler-card.js.map
+export { ClimateManagerCard };
+//# sourceMappingURL=climate-manager-card.js.map

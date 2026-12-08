@@ -1,4 +1,4 @@
-"""Service definitions and handlers for Climate Scheduler."""
+"""Service definitions and handlers for Climate Manager."""
 import logging
 from typing import Any
 import json
@@ -44,7 +44,7 @@ async def async_get_services(hass: HomeAssistant) -> dict[str, Any]:
     return {
         "recreate_all_sensors": {
             "name": "Recreate all sensors",
-            "description": "Delete ALL Climate Scheduler sensor entities and reload the integration to recreate them cleanly. Requires confirmation.",
+            "description": "Delete ALL Climate Manager sensor entities and reload the integration to recreate them cleanly. Requires confirmation.",
             "fields": {
                 "confirm": {
                     "description": "Must be set to true to confirm deletion of all sensors",
@@ -57,7 +57,7 @@ async def async_get_services(hass: HomeAssistant) -> dict[str, Any]:
         },
         "cleanup_malformed_sensors": {
             "name": "Cleanup malformed sensors",
-            "description": "Scan for unexpected Climate Scheduler sensor entities and optionally remove them. Returns expected and unexpected entity lists.",
+            "description": "Scan for unexpected Climate Manager sensor entities and optionally remove them. Returns expected and unexpected entity lists.",
             "fields": {
                 "delete": {
                     "description": "Whether to actually delete the unexpected entities (default is false for dry-run)",
@@ -346,7 +346,7 @@ async def async_get_services(hass: HomeAssistant) -> dict[str, Any]:
         
         "reload_integration": {
             "name": "Reload integration",
-            "description": "Reload the Climate Scheduler integration",
+            "description": "Reload the Climate Manager integration",
             "fields": {},
         },
         
@@ -575,7 +575,7 @@ async def async_get_services(hass: HomeAssistant) -> dict[str, Any]:
         
         "factory_reset": {
             "name": "Factory Reset",
-            "description": "Reset all Climate Scheduler data to freshly installed state. WARNING - This will delete all schedules, groups, profiles, and settings permanently.",
+            "description": "Reset all Climate Manager data to freshly installed state. WARNING - This will delete all schedules, groups, profiles, and settings permanently.",
             "fields": {
                 "confirm": {
                     "description": "Must be set to true to confirm the factory reset",
@@ -595,7 +595,7 @@ async def async_get_services(hass: HomeAssistant) -> dict[str, Any]:
 
 
 async def async_setup_services(hass: HomeAssistant) -> None:
-    """Set up all services for the Climate Scheduler integration."""
+    """Set up all services for the Climate Manager integration."""
     # Define voluptuous schemas for services (used for validation)
     service_schemas: dict[str, vol.Schema] = {
         "recreate_all_sensors": vol.Schema({vol.Required("confirm"): cv.boolean}),
@@ -693,7 +693,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     async def handle_cleanup_malformed_sensors(call: ServiceCall) -> dict:
         """Handle cleanup_malformed_sensors service call - identify and optionally remove malformed/unexpected sensors."""
         delete = call.data.get("delete", False)
-        _LOGGER.info(f"Scanning for malformed Climate Scheduler sensors (delete={delete})")
+        _LOGGER.info(f"Scanning for malformed Climate Manager sensors (delete={delete})")
 
         # Get registries
         from homeassistant.helpers import entity_registry as er, device_registry as dr
@@ -705,8 +705,8 @@ async def async_setup_services(hass: HomeAssistant) -> None:
 
         # Build expected IDs
         expected_entity_ids = set()
-        expected_entity_ids.add("sensor.climate_scheduler_coldest_entity")
-        expected_entity_ids.add("sensor.climate_scheduler_warmest_entity")
+        expected_entity_ids.add("sensor.climate_manager_coldest_entity")
+        expected_entity_ids.add("sensor.climate_manager_warmest_entity")
 
         # Collect climate entities from storage groups
         storage: ScheduleStorage = hass.data[DOMAIN]["storage"]
@@ -724,7 +724,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             for climate_entity_id in all_climate_entities:
                 if "." in climate_entity_id:
                     entity_name = climate_entity_id.split(".", 1)[1]
-                    expected_entity_ids.add(f"sensor.climate_scheduler_{entity_name}_rate")
+                    expected_entity_ids.add(f"sensor.climate_manager_{entity_name}_rate")
 
                     climate_entry = entity_reg.async_get(climate_entity_id)
                     if climate_entry and climate_entry.device_id:
@@ -750,13 +750,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                                     floor_sensor_suffix = floor_sensor_name
 
                                 expected_entity_ids.add(
-                                    f"sensor.climate_scheduler_{entity_name}_{floor_sensor_suffix}_rate"
+                                    f"sensor.climate_manager_{entity_name}_{floor_sensor_suffix}_rate"
                                 )
 
         # Find unexpected entities
         problematic = []
         for entry in sensor_entities:
-            if entry.entity_id not in expected_entity_ids and entry.entity_id.startswith("sensor.climate_scheduler_"):
+            if entry.entity_id not in expected_entity_ids and entry.entity_id.startswith("sensor.climate_manager_"):
                 problematic.append({
                     "entity_id": entry.entity_id,
                     "unique_id": entry.unique_id,
@@ -798,7 +798,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     async def handle_cleanup_orphaned_climate_entities(call: ServiceCall) -> dict:
         """Handle cleanup_orphaned_climate_entities service call - identify and optionally remove orphaned entities."""
         delete = call.data.get("delete", False)
-        _LOGGER.info(f"Scanning for orphaned Climate Scheduler entities (delete={delete})")
+        _LOGGER.info(f"Scanning for orphaned Climate Manager entities (delete={delete})")
 
         # Get entity registry
         from homeassistant.helpers import entity_registry as er
@@ -819,8 +819,8 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         expected_unique_ids = set()
         
         # Always expect coldest/warmest sensors
-        expected_unique_ids.add("climate_scheduler_coldest_entity")
-        expected_unique_ids.add("climate_scheduler_warmest_entity")
+        expected_unique_ids.add("climate_manager_coldest_entity")
+        expected_unique_ids.add("climate_manager_warmest_entity")
         
         # Collect all climate entities from all groups
         all_climate_entities = set()
@@ -834,7 +834,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             all_climate_entities.update(entities_list)
             
             # Climate entity for this group
-            unique_id = f"climate_scheduler_group_{group_name.lower().replace(' ', '_')}"
+            unique_id = f"climate_manager_group_{group_name.lower().replace(' ', '_')}"
             expected_unique_ids.add(unique_id)
             
             # Switch entity for this group (if not ignored)
@@ -843,16 +843,16 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 token = hashlib.md5(group_name.encode()).hexdigest()[:6]
                 if group_name.startswith("__entity_"):
                     entity_id = group_name.replace("__entity_", "")
-                    expected_unique_ids.add(f"climate_scheduler_schedule_{entity_id}_{token}")
+                    expected_unique_ids.add(f"climate_manager_schedule_{entity_id}_{token}")
                 else:
-                    expected_unique_ids.add(f"climate_scheduler_schedule_{group_name}_{token}")
+                    expected_unique_ids.add(f"climate_manager_schedule_{group_name}_{token}")
         
         # Add derivative sensors if enabled
         if settings.get("create_derivative_sensors", True):
             for climate_entity_id in all_climate_entities:
                 if "." in climate_entity_id:
                     entity_name = climate_entity_id.split(".", 1)[1]
-                    expected_unique_ids.add(f"climate_scheduler_{entity_name}_rate")
+                    expected_unique_ids.add(f"climate_manager_{entity_name}_rate")
                     
                     # Check for floor sensors on same device
                     climate_entry = entity_reg.async_get(climate_entity_id)
@@ -867,7 +867,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                         
                         for sensor in device_sensors:
                             floor_sensor_name = sensor.entity_id.split(".", 1)[1]
-                            expected_unique_ids.add(f"climate_scheduler_{entity_name}_{floor_sensor_name}_rate")
+                            expected_unique_ids.add(f"climate_manager_{entity_name}_{floor_sensor_name}_rate")
 
         # Find orphaned entities
         orphaned = []
@@ -1265,7 +1265,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     
     async def handle_reload_integration(call: ServiceCall) -> None:
         """Handle reload_integration service call."""
-        _LOGGER.info("Reloading Climate Scheduler integration")
+        _LOGGER.info("Reloading Climate Manager integration")
         
         # Trigger a config entry reload
         for entry in hass.config_entries.async_entries(DOMAIN):
@@ -1542,7 +1542,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 import time
                 frontend_version = f"u{int(time.time())}"
             
-            base_url = f"/{DOMAIN}/static/climate-scheduler-card.js"
+            base_url = f"/{DOMAIN}/static/climate-manager-card.js"
             resource_url = f"{base_url}?v={frontend_version}"
             _LOGGER.info("Auto-generated card URL: %s", resource_url)
 
@@ -1646,7 +1646,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             manifest = json.loads(manifest_text)
             result["integration"]["version"] = manifest.get("version", "unknown")
             result["integration"]["domain"] = manifest.get("domain", DOMAIN)
-            result["integration"]["name"] = manifest.get("name", "Climate Scheduler")
+            result["integration"]["name"] = manifest.get("name", "Climate Manager")
         except Exception as e:
             result["integration"]["version"] = "error reading manifest"
             result["integration"]["error"] = str(e)
@@ -1682,7 +1682,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                         await resources.async_load()
                     
                     # Look for our card in registered resources
-                    expected_base_url = f"/{DOMAIN}/static/climate-scheduler-card.js"
+                    expected_base_url = f"/{DOMAIN}/static/climate-manager-card.js"
                     registered_cards = []
                     
                     for entry in resources.async_items():
@@ -1690,7 +1690,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                         entry_base = entry_url.split("?")[0]
                         
                         # Check for our card
-                        if expected_base_url in entry_base or "climate-scheduler-card.js" in entry_url:
+                        if expected_base_url in entry_base or "climate-manager-card.js" in entry_url:
                             # Try multiple possible field names for type
                             entry_type = entry.get("type") or entry.get("res_type") or "module"
                             registered_cards.append({
@@ -1715,7 +1715,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             import aiohttp
             import asyncio
             
-            card_url = f"/{DOMAIN}/static/climate-scheduler-card.js"
+            card_url = f"/{DOMAIN}/static/climate-manager-card.js"
             
             # Get the base URL for this HA instance
             base_url = hass.config.internal_url or hass.config.external_url or "http://localhost:8123"
@@ -1881,7 +1881,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, "get_groups", handle_get_groups, service_schemas.get("get_groups"), supports_response=SupportsResponse.ONLY)
     hass.services.async_register(DOMAIN, "list_groups", handle_list_groups, service_schemas.get("list_groups"), supports_response=SupportsResponse.ONLY)
     hass.services.async_register(DOMAIN, "list_profiles", handle_list_profiles, service_schemas.get("list_profiles"), supports_response=SupportsResponse.ONLY)
-    _LOGGER.debug("[BACKEND] Registering Climate Scheduler services...")
+    _LOGGER.debug("[BACKEND] Registering Climate Manager services...")
     hass.services.async_register(DOMAIN, "set_group_schedule", handle_set_group_schedule, service_schemas.get("set_group_schedule"))
     _LOGGER.debug("[BACKEND] Registered: set_group_schedule")
     hass.services.async_register(DOMAIN, "enable_group", handle_enable_group, service_schemas.get("enable_group"))
@@ -1906,4 +1906,4 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, "reregister_card", handle_reregister_card, service_schemas.get("reregister_card"), supports_response=SupportsResponse.ONLY)
     hass.services.async_register(DOMAIN, "diagnostics", handle_diagnostics, service_schemas.get("diagnostics"), supports_response=SupportsResponse.ONLY)
     
-    _LOGGER.debug("[BACKEND] All Climate Scheduler services registered successfully (including set_group_schedule)")
+    _LOGGER.debug("[BACKEND] All Climate Manager services registered successfully (including set_group_schedule)")

@@ -198,7 +198,7 @@ class HomeAssistantAPI {
         const states = await this.getStates();
         return states.filter(state => 
             state.entity_id.startsWith('climate.') && 
-            !state.entity_id.startsWith('climate.climate_scheduler_')
+            !state.entity_id.startsWith('climate.climate_manager_')
         );
     }
     
@@ -238,7 +238,7 @@ class HomeAssistantAPI {
     
     async setLogLevel(level = 'debug') {
         return await this.callService('logger', 'set_level', {
-            'custom_components.climate_scheduler': level
+            'custom_components.climate_manager': level
         });
     }
     
@@ -253,7 +253,7 @@ class HomeAssistantAPI {
             }
             
             // Call our custom service to get schedule with return_response
-            const result = await this.callService('climate_scheduler', 'get_schedule', 
+            const result = await this.callService('climate_manager', 'get_schedule', 
                 serviceData, true);  // Pass true to enable return_response
             return result;
         } catch (error) {
@@ -275,42 +275,42 @@ class HomeAssistantAPI {
             serviceData.schedule_mode = scheduleMode;
         }
         
-        return await this.callService('climate_scheduler', 'set_schedule', serviceData);
+        return await this.callService('climate_manager', 'set_schedule', serviceData);
     }
     
     async enableSchedule(entityId) {
-        return await this.callService('climate_scheduler', 'enable_schedule', {
+        return await this.callService('climate_manager', 'enable_schedule', {
             schedule_id: entityId
         });
     }
     
     async disableSchedule(entityId) {
-        return await this.callService('climate_scheduler', 'disable_schedule', {
+        return await this.callService('climate_manager', 'disable_schedule', {
             schedule_id: entityId
         });
     }
     
     async advanceSchedule(entityId) {
-        return await this.callService('climate_scheduler', 'advance_schedule', {
+        return await this.callService('climate_manager', 'advance_schedule', {
             schedule_id: entityId
         });
     }
     
     async advanceGroup(groupName) {
-        return await this.callService('climate_scheduler', 'advance_group', {
+        return await this.callService('climate_manager', 'advance_group', {
             schedule_id: groupName
         });
     }
     
     async cancelAdvance(entityId) {
-        return await this.callService('climate_scheduler', 'cancel_advance', {
+        return await this.callService('climate_manager', 'cancel_advance', {
             schedule_id: entityId
         });
     }
     
     async getAdvanceStatus(entityId) {
         try {
-            const result = await this.callService('climate_scheduler', 'get_advance_status', {
+            const result = await this.callService('climate_manager', 'get_advance_status', {
                 schedule_id: entityId
             }, true);
             // Normalize across modes:
@@ -324,13 +324,13 @@ class HomeAssistantAPI {
     }
     
     async clearAdvanceHistory(entityId) {
-        return await this.callService('climate_scheduler', 'clear_advance_history', {
+        return await this.callService('climate_manager', 'clear_advance_history', {
             schedule_id: entityId
         });
     }
     
     async testFireEvent(groupName, node, day) {
-        return await this.callService('climate_scheduler', 'test_fire_event', {
+        return await this.callService('climate_manager', 'test_fire_event', {
             schedule_id: groupName,
             node: JSON.stringify(node),
             day: day
@@ -340,7 +340,7 @@ class HomeAssistantAPI {
     
     async getOverrideStatus(entityId) {
         try {
-            const result = await this.callService('climate_scheduler', 'get_override_status', {
+            const result = await this.callService('climate_manager', 'get_override_status', {
                 schedule_id: entityId
             }, true);
             return result;
@@ -351,13 +351,13 @@ class HomeAssistantAPI {
     }
     
     async clearSchedule(entityId) {
-        return await this.callService('climate_scheduler', 'clear_schedule', {
+        return await this.callService('climate_manager', 'clear_schedule', {
             schedule_id: entityId
         });
     }
     
     async setIgnored(entityId, ignored) {
-        return await this.callService('climate_scheduler', 'set_ignored', {
+        return await this.callService('climate_manager', 'set_ignored', {
             schedule_id: entityId,
             ignored: ignored
         });
@@ -365,33 +365,33 @@ class HomeAssistantAPI {
     
     // Group management methods
     async createGroup(groupName) {
-        return await this.callService('climate_scheduler', 'create_group', {
+        return await this.callService('climate_manager', 'create_group', {
             schedule_id: groupName
         });
     }
     
     async deleteGroup(groupName) {
-        return await this.callService('climate_scheduler', 'delete_group', {
+        return await this.callService('climate_manager', 'delete_group', {
             schedule_id: groupName
         });
     }
     
     async renameGroup(oldName, newName) {
-        return await this.callService('climate_scheduler', 'rename_group', {
+        return await this.callService('climate_manager', 'rename_group', {
             old_name: oldName,
             new_name: newName
         });
     }
     
     async addToGroup(groupName, entityId) {
-        return await this.callService('climate_scheduler', 'add_to_group', {
+        return await this.callService('climate_manager', 'add_to_group', {
             schedule_id: groupName,
             entity_id: entityId
         });
     }
     
     async removeFromGroup(groupName, entityId) {
-        return await this.callService('climate_scheduler', 'remove_from_group', {
+        return await this.callService('climate_manager', 'remove_from_group', {
             schedule_id: groupName,
             entity_id: entityId
         });
@@ -399,7 +399,7 @@ class HomeAssistantAPI {
     
     async getGroups() {
         try {
-            const result = await this.callService('climate_scheduler', 'get_groups', {}, true);
+            const result = await this.callService('climate_manager', 'get_groups', {}, true);
             return result;
         } catch (error) {
             console.error('Failed to get groups:', error);
@@ -442,13 +442,13 @@ class HomeAssistantAPI {
             serviceData.profile_name = profileName;
         }
         
-        console.debug('[HA-API] Calling climate_scheduler.set_group_schedule', {
+        console.debug('[HA-API] Calling climate_manager.set_group_schedule', {
             serviceData: { ...serviceData, nodes: `[${nodes?.length} nodes]` },
             connectionMode: this.usingHassObject ? 'hass-object' : 'websocket'
         });
         
         try {
-            const result = await this.callService('climate_scheduler', 'set_group_schedule', serviceData);
+            const result = await this.callService('climate_manager', 'set_group_schedule', serviceData);
             console.debug('[HA-API] set_group_schedule succeeded', {
                 duration: (performance.now() - callStartTime).toFixed(2) + 'ms',
                 result
@@ -470,13 +470,13 @@ class HomeAssistantAPI {
     }
     
     async enableGroup(groupName) {
-        return await this.callService('climate_scheduler', 'enable_group', {
+        return await this.callService('climate_manager', 'enable_group', {
             schedule_id: groupName
         });
     }
     
     async disableGroup(groupName) {
-        return await this.callService('climate_scheduler', 'disable_group', {
+        return await this.callService('climate_manager', 'disable_group', {
             schedule_id: groupName
         });
     }
@@ -522,7 +522,7 @@ class HomeAssistantAPI {
     
     async getSettings() {
         try {
-            const result = await this.callService('climate_scheduler', 'get_settings', {}, true);
+            const result = await this.callService('climate_manager', 'get_settings', {}, true);
 
             // Normalize across execution modes:
             // - In custom panel mode, callService(..., true) returns the service response directly.
@@ -550,7 +550,7 @@ class HomeAssistantAPI {
     
     async saveSettings(settings) {
         try {
-            await this.callService('climate_scheduler', 'save_settings', { settings: JSON.stringify(settings) });
+            await this.callService('climate_manager', 'save_settings', { settings: JSON.stringify(settings) });
             return true;
         } catch (error) {
             console.error('Failed to save settings:', error);
@@ -560,7 +560,7 @@ class HomeAssistantAPI {
     
     async cleanupDerivativeSensors(confirmDeleteAll = false) {
         try {
-            const result = await this.callService('climate_scheduler', 'cleanup_derivative_sensors', {
+            const result = await this.callService('climate_manager', 'cleanup_derivative_sensors', {
                 confirm_delete_all: confirmDeleteAll
             }, true);
             return result?.response || result || {};
@@ -572,7 +572,7 @@ class HomeAssistantAPI {
     
     async cleanupOrphanedClimateEntities(deleteEntities = false) {
         try {
-            const result = await this.callService('climate_scheduler', 'cleanup_orphaned_climate_entities', {
+            const result = await this.callService('climate_manager', 'cleanup_orphaned_climate_entities', {
                 delete: deleteEntities
             }, true);
             return result?.response || result || {};
@@ -584,7 +584,7 @@ class HomeAssistantAPI {
 
     async cleanupUnmonitoredStorage(deleteEntries = false) {
         try {
-            const result = await this.callService('climate_scheduler', 'cleanup_unmonitored_storage', {
+            const result = await this.callService('climate_manager', 'cleanup_unmonitored_storage', {
                 delete: deleteEntries
             }, true);
             return result?.response || result || {};
@@ -596,21 +596,21 @@ class HomeAssistantAPI {
     
     // Profile management methods
     async createProfile(scheduleId, profileName) {
-        return await this.callService('climate_scheduler', 'create_profile', {
+        return await this.callService('climate_manager', 'create_profile', {
             schedule_id: scheduleId,
             profile_name: profileName
         });
     }
     
     async deleteProfile(scheduleId, profileName) {
-        return await this.callService('climate_scheduler', 'delete_profile', {
+        return await this.callService('climate_manager', 'delete_profile', {
             schedule_id: scheduleId,
             profile_name: profileName
         });
     }
     
     async renameProfile(scheduleId, oldName, newName) {
-        return await this.callService('climate_scheduler', 'rename_profile', {
+        return await this.callService('climate_manager', 'rename_profile', {
             schedule_id: scheduleId,
             old_name: oldName,
             new_name: newName
@@ -618,7 +618,7 @@ class HomeAssistantAPI {
     }
     
     async setActiveProfile(scheduleId, profileName) {
-        return await this.callService('climate_scheduler', 'set_active_profile', {
+        return await this.callService('climate_manager', 'set_active_profile', {
             schedule_id: scheduleId,
             profile_name: profileName
         });
@@ -626,7 +626,7 @@ class HomeAssistantAPI {
     
     async getProfiles(scheduleId) {
         try {
-            const result = await this.callService('climate_scheduler', 'get_profiles', {
+            const result = await this.callService('climate_manager', 'get_profiles', {
                 schedule_id: scheduleId
             }, true);
             return result;
@@ -638,7 +638,7 @@ class HomeAssistantAPI {
     
     async runDiagnostics() {
         try {
-            const result = await this.callService('climate_scheduler', 'diagnostics', {}, true);
+            const result = await this.callService('climate_manager', 'diagnostics', {}, true);
             return result;
         } catch (error) {
             console.error('Failed to run diagnostics:', error);

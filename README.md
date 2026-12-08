@@ -1,6 +1,6 @@
-# Climate Scheduler for Home Assistant
+# Climate Manager for Home Assistant
 
-![Integration Usage](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=integration%20usage&suffix=%20installs&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.climate_scheduler.total)
+![Integration Usage](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=integration%20usage&suffix=%20installs&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.climate_manager.total)
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/kneave)
 
 
@@ -18,7 +18,7 @@ A custom Home Assistant integration that provides intelligent 24-hour, weekday/w
 - 📈 **Temperature History Overlay** - Actual room temperature for the current day is drawn as a secondary line so you can compare target vs. measured
 - 🏠 **Multi-Entity & Group Support** - Manage and sync schedules for individual climate entities and pre-defined groups
 - 🔄 **Immediate Apply** - Saving a schedule forces the coordinator to rerun so the active period changes without waiting for the next cycle
-- 💾 **Persistent Storage** - Schedules are stored in `.storage/climate_scheduler_data` and survive Home Assistant restarts
+- 💾 **Persistent Storage** - Schedules are stored in `.storage/climate_manager_data` and survive Home Assistant restarts
 - ⚙️ **Advanced Climate Controls** - Set HVAC mode, fan mode, swing mode, preset, and enabled state per schedule node
 - 🌡️ **Unit Awareness** - Automatically uses your Home Assistant temperature unit (°C or °F)
 - 🎯 **Fine-Grained Control** - Toggle schedules on/off without losing configuration and clear them when you want a fresh start
@@ -51,13 +51,13 @@ A custom Home Assistant integration that provides intelligent 24-hour, weekday/w
 1. Go to any dashboard
 2. Click "Edit Dashboard" (three dots → Edit Dashboard)
 3. Click "Add Card"
-4. Search for "Climate Scheduler" or use "Custom: Climate Scheduler Card"
+4. Search for "Climate Manager" or use "Custom: Climate Manager Card"
 5. Click to add it
 6. Optionally set the view to "Panel" mode for a full-page experience
 
 > **Note:** If you encounter issues with the card not appearing, see the [Card Troubleshooting Guide](documents/CARD_TROUBLESHOOTING.md).
 
-**Quick Setup**: For a dedicated dashboard, create a new dashboard and add the Climate Scheduler card with panel mode enabled for the best experience.
+**Quick Setup**: For a dedicated dashboard, create a new dashboard and add the Climate Manager card with panel mode enabled for the best experience.
 
 **Alternative (YAML):**
 
@@ -135,7 +135,7 @@ This integration supports UI-based setup (config entry). No YAML is required.
 
 1. Install the component via HACS
 2. Reboot Home Assistant
-3. Open Settings -> Devices & Services -> Integrations, and then click "Add Integration" in the bottom right. Find the listing for "Climate Scheduler" and follow the steps to set up.
+3. Open Settings -> Devices & Services -> Integrations, and then click "Add Integration" in the bottom right. Find the listing for "Climate Manager" and follow the steps to set up.
 4. Clear the frontend cache (doing this any earlier will do nothing)
 5. Finally, add the card to one of your dashboards
 
@@ -143,10 +143,10 @@ This integration supports UI-based setup (config entry). No YAML is required.
 ### Manual Installation
 
 1. Download the latest release from [GitHub](https://github.com/kneave/climate-scheduler/releases)
-2. Copy the `custom_components/climate_scheduler` folder to your `config/custom_components/` directory
+2. Copy the `custom_components/climate_manager` folder to your `config/custom_components/` directory
 3. Restart Home Assistant
-4. Go to Settings → Devices & Services → Add Integration → search for "Climate Scheduler" and add it
-	- Optional (legacy): Add `climate_scheduler:` to your `configuration.yaml`; it will be auto-imported into a config entry
+4. Go to Settings → Devices & Services → Add Integration → search for "Climate Manager" and add it
+	- Optional (legacy): Add `climate_manager:` to your `configuration.yaml`; it will be auto-imported into a config entry
 5. Restart Home Assistant again (only if you used YAML)
 
 

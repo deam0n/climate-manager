@@ -1,4 +1,4 @@
-"""Coordinator for Climate Scheduler."""
+"""Coordinator for Climate Manager."""
 import logging
 import json
 from datetime import datetime, timedelta
