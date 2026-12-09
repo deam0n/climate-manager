@@ -132,8 +132,6 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         this.instanceId = Math.random().toString(36).substring(7); // Unique instance ID for debugging
         this.lastClickY = 0;
         this.justDeletedKeyframe = false; // Prevent dblclick from adding after delete
-        this.windowDragMoveHandler = undefined;
-        this.windowDragUpHandler = undefined;
         this.holdStartX = 0;
         this.holdStartY = 0;
         this.hoverRenderPending = false;
@@ -184,7 +182,6 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
     }
     disconnectedCallback() {
         super.disconnectedCallback();
-        this.detachWindowDragListeners();
         this.stopCurrentTimeTimer();
         // Remove keyboard listener
         if (this.keyboardHandler) {
@@ -859,42 +856,19 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         const ratio = (time - beforeKf.time) / (afterKf.time - beforeKf.time);
         return beforeKf.value + (afterKf.value - beforeKf.value) * ratio;
     }
-    attachWindowDragListeners() {
-        this.detachWindowDragListeners();
-        this.windowDragMoveHandler = (event) => {
-            if (event.target !== this.canvas)
-                this.handleCanvasMouseMove(event);
-        };
-        this.windowDragUpHandler = (event) => {
-            if (event.target !== this.canvas)
-                this.handleCanvasMouseUp(event);
-        };
-        window.addEventListener('mousemove', this.windowDragMoveHandler);
-        window.addEventListener('mouseup', this.windowDragUpHandler);
-    }
-    detachWindowDragListeners() {
-        if (this.windowDragMoveHandler) {
-            window.removeEventListener('mousemove', this.windowDragMoveHandler);
-            this.windowDragMoveHandler = undefined;
-        }
-        if (this.windowDragUpHandler) {
-            window.removeEventListener('mouseup', this.windowDragUpHandler);
-            this.windowDragUpHandler = undefined;
-        }
-    }
-    handleCanvasMouseDown(e) {
+    handleCanvasPointerDown(e) {
         if (!this.canvas || this.collapsed || this.readonly)
             return;
         const rect = this.canvas.getBoundingClientRect();
-        const clientX = e instanceof MouseEvent ? e.clientX : e.touches[0].clientX;
-        const clientY = e instanceof MouseEvent ? e.clientY : e.touches[0].clientY;
+        const clientX = e.pointerType !== 'touch' ? e.clientX : e.clientX;
+        const clientY = e.pointerType !== 'touch' ? e.clientY : e.clientY;
         const x = clientX - rect.left;
         const y = clientY - rect.top;
         const { leftMargin, yAxisWidth, rightMargin, topMargin, bottomMargin, graphHeight, graphWidth } = this.getGraphDimensions(rect);
         // Check if scrollable (only in expanded mode)
         const isScrollable = !this.collapsed && this.wrapperEl && this.wrapperEl.scrollWidth > this.wrapperEl.clientWidth;
         // For touch devices, set up long-press detection FIRST (before any returns)
-        if (e instanceof TouchEvent) {
+        if (e.pointerType === 'touch') {
             const currentTime = Date.now();
             const timeSinceLastClick = currentTime - this.lastClickTime;
             const dx = x - this.lastClickX;
@@ -929,7 +903,7 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         });
         if (clickedIndex >= 0) {
             // Check for double-click to delete (desktop)
-            if (e instanceof MouseEvent) {
+            if (e.pointerType !== 'touch') {
                 const currentTime = Date.now();
                 const timeSinceLastClick = currentTime - this.lastClickTime;
                 // Double-click detected on same keyframe (within 300ms)
@@ -948,8 +922,7 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
                 this.lastClickTime = currentTime;
                 this.lastClickIndex = clickedIndex;
             }
-            if (e instanceof MouseEvent)
-                this.attachWindowDragListeners();
+            this.canvas.setPointerCapture(e.pointerId)
             // Prepare to drag existing keyframe (but wait to see if it's a long press or just a click)
             this.draggingIndex = clickedIndex;
             this.hasMoved = false; // Reset movement tracking
@@ -963,8 +936,7 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         // Check if clicking on a segment (line between two keyframes)
         const segmentIndex = this.findSegmentAtPoint(x, y, rect);
         if (segmentIndex >= 0) {
-            if (e instanceof MouseEvent)
-                this.attachWindowDragListeners();
+            this.canvas.setPointerCapture(e.pointerId)
             // Prepare to drag segment
             this.draggingSegment = {
                 startIndex: segmentIndex,
@@ -986,29 +958,29 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
             e.preventDefault();
         }
     }
-    handleCanvasMouseMove(e) {
+    handleCanvasPointerMove(e) {
         // Update hover position for tooltip (only for mouse, not touch)
-        if (e instanceof MouseEvent && !this.isDragging && !this.isPanning && this.canvas) {
+        if (e.pointerType !== 'touch' && !this.isDragging && !this.isPanning && this.canvas) {
             this.queueHoverTooltipRender(e.offsetX, e.offsetY);
         }
-        else if (e instanceof TouchEvent) {
+        else if (e.pointerType === 'touch') {
             this.hideHoverTooltip();
         }
         // Handle panning first (takes priority when active)
         if (this.isPanning && this.wrapperEl) {
-            const clientX = e instanceof MouseEvent ? e.clientX : e.touches[0].clientX;
+            const clientX = e.pointerType !== 'touch' ? e.clientX : e.clientX;
             const deltaX = clientX - this.panStartX;
             this.wrapperEl.scrollLeft = this.panStartScrollLeft - deltaX;
             e.preventDefault();
             return;
         }
         // Cancel long-press if moving during touch hold
-        if (e instanceof TouchEvent && this.holdTimer) {
+        if (e.pointerType === 'touch' && this.holdTimer) {
             const rect = this.canvas?.getBoundingClientRect();
             if (rect) {
                 this.wrapperEl?.scrollLeft || 0;
-                const x = e.touches[0].clientX - rect.left;
-                const y = e.touches[0].clientY - rect.top;
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
                 const dx = x - this.holdStartX;
                 const dy = y - this.holdStartY;
                 const distance = Math.sqrt(dx * dx + dy * dy);
@@ -1023,7 +995,7 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         // Handle segment dragging
         if (this.draggingSegment !== null) {
             const rect = this.canvas.getBoundingClientRect();
-            const clientX = e instanceof MouseEvent ? e.clientX : e.touches[0].clientX;
+            const clientX = e.pointerType !== 'touch' ? e.clientX : e.clientX;
             this.wrapperEl?.scrollLeft || 0;
             const currentX = clientX - rect.left;
             const dx = currentX - this.dragStartX;
@@ -1087,8 +1059,8 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         if (this.draggingIndex === null)
             return;
         const rect = this.canvas.getBoundingClientRect();
-        const clientX = e instanceof MouseEvent ? e.clientX : e.touches[0].clientX;
-        const clientY = e instanceof MouseEvent ? e.clientY : e.touches[0].clientY;
+        const clientX = e.pointerType !== 'touch' ? e.clientX : e.clientX;
+        const clientY = e.pointerType !== 'touch' ? e.clientY : e.clientY;
         this.wrapperEl?.scrollLeft || 0;
         const currentX = clientX - rect.left;
         const currentY = clientY - rect.top;
@@ -1156,8 +1128,7 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         this.drawTimeline();
         e.preventDefault();
     }
-    handleCanvasMouseUp(e) {
-        this.detachWindowDragListeners();
+    handleCanvasPointerUp(e) {
         this.clearHoldTimer();
         this.hideHoverTooltip();
         // Handle segment dragging completion
@@ -1186,7 +1157,7 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
             }));
         }
         // Handle tap selection for touch devices (when not dragging)
-        if (e instanceof TouchEvent && this.draggingIndex !== null && !this.hasMoved) {
+        if (e.pointerType === 'touch' && this.draggingIndex !== null && !this.hasMoved) {
             // Select the keyframe
             this.selectedKeyframeIndex = this.draggingIndex;
             this.drawTimeline();
@@ -1784,14 +1755,11 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
                 @click=${this.handleCanvasClick}
                 @dblclick=${this.handleCanvasDoubleClick}
                 @contextmenu=${this.handleCanvasContextMenu}
-                @mousedown=${this.handleCanvasMouseDown}
-                @mousemove=${this.handleCanvasMouseMove}
-                @mouseup=${this.handleCanvasMouseUp}
+                @pointerdown=${this.handleCanvasPointerDown}
+                @pointermove=${this.handleCanvasPointerMove}
+                @pointerup=${this.handleCanvasPointerUp}
+                @pointercancel=${this.handleCanvasPointerUp}
                 @mouseleave=${this.handleCanvasMouseLeave}
-                @touchstart=${this.handleCanvasMouseDown}
-                @touchmove=${this.handleCanvasMouseMove}
-                @touchend=${this.handleCanvasMouseUp}
-                @touchcancel=${this.handleCanvasMouseUp}
               ></canvas>
               <div class="cursor-tooltip" hidden></div>
             </div>
