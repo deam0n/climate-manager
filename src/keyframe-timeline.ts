@@ -1592,7 +1592,7 @@ export class KeyframeTimeline extends LitElement {
     // Update keyframe position
     const oldTime = this.keyframes[this.draggingIndex!].time;
     this.keyframes = this.keyframes.map((kf, i) => 
-      i === this.draggingIndex ? { time, value } : kf
+      i === this.draggingIndex ? { ...kf, time, value } : kf
     );
     
     // Re-sort if time changed (might change position in array)
