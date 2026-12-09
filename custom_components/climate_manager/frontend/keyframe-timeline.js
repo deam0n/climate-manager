@@ -1111,7 +1111,7 @@ let KeyframeTimeline = class KeyframeTimeline extends i {
         value = this.snapValueToGrid(value);
         // Update keyframe position
         const oldTime = this.keyframes[this.draggingIndex].time;
-        this.keyframes = this.keyframes.map((kf, i) => i === this.draggingIndex ? { time, value } : kf);
+        this.keyframes = this.keyframes.map((kf, i) => i === this.draggingIndex ? { ...kf, time, value } : kf);
         // Re-sort if time changed (might change position in array)
         if (Math.abs(time - oldTime) > 0.01) {
             this.sortKeyframes();
