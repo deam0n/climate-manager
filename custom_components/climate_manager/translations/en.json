@@ -76,13 +76,11 @@
     "reload_integration": {
       "name": "Reload integration (Dev)",
       "description": "Reload the Climate Manager integration (development only)"
-    }
-    ,
+    },
     "reregister_card": {
       "name": "Reregister card",
       "description": "Automatically registers the Climate Manager card in Lovelace resources. Removes any existing registrations and creates a fresh entry."
-    }
-    ,
+    },
     "recreate_all_sensors": {
       "name": "Recreate all sensors",
       "description": "Delete and recreate all derivative sensors"
@@ -146,6 +144,18 @@
     "factory_reset": {
       "name": "Factory reset",
       "description": "Reset all Climate Manager data to a fresh state (destructive)"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "temperature_persistence_interval": "Temperature persistence check interval (minutes)"
+        },
+        "data_description": {
+          "temperature_persistence_interval": "How often Climate Manager checks whether an active node's target temperature needs to be restored. Choose 1–60 minutes."
+        }
+      }
     }
   }
 }
