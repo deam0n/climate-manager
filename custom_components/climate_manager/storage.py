@@ -60,6 +60,11 @@ def validate_node(node: Dict[str, Any]) -> bool:
                 _LOGGER.error(f"Invalid node condition: {condition}")
                 return False
 
+    # Validate optional temperature persistence flag. Missing means disabled for older nodes.
+    if "persist_temperature" in node and not isinstance(node["persist_temperature"], bool):
+        _LOGGER.error(f"Invalid node persist_temperature flag: {node.get('persist_temperature')}")
+        return False
+
     # Validate temperature is numeric
     try:
         float(node["temp"])

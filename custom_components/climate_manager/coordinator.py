@@ -9,7 +9,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.const import ATTR_TEMPERATURE
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, MIN_TEMP, MAX_TEMP, NO_CHANGE_TEMP, SETTING_USE_WORKDAY, SETTING_WORKDAYS, DEFAULT_WORKDAYS
+from .const import DOMAIN, MIN_TEMP, MAX_TEMP, NO_CHANGE_TEMP, SETTING_USE_WORKDAY, SETTING_WORKDAYS, DEFAULT_WORKDAYS, DEFAULT_PERSISTENCE_CHECK_INTERVAL_MINUTES
 from .storage import ScheduleStorage
 
 _LOGGER = logging.getLogger(__name__)
@@ -99,6 +99,7 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
         self.storage = storage
         self.last_node_states = {}  # Track last node state (temp + modes) for each entity
         self.last_node_times = {}  # Track last node time for each entity to detect time transitions
+        self.last_persistence_checks = {}  # Last temperature-persistence check per entity
         self.override_until = {}  # Track entities with advance override (entity_id -> time)
         self.advance_history = {}  # Track advance events (entity_id -> list of {activated_at, target_time, cancelled_at})
         self._workday_available = None  # Cache for workday integration availability
@@ -998,7 +999,59 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                 
                 # Only apply settings on: time transitions, state changes (user edits), or first run (initialization)
                 if not is_first_run and not node_time_changed and not node_state_changed:
-                    # Still on same node with same settings, don't override manual changes
+                    # Normally leave manual temperature changes alone. Nodes can opt in to
+                    # periodic temperature persistence without reapplying other climate settings.
+                    if active_node.get("persist_temperature", False) and clamped_temp is not None:
+                        entries = self.hass.config_entries.async_entries(DOMAIN)
+                        interval_minutes = DEFAULT_PERSISTENCE_CHECK_INTERVAL_MINUTES
+                        if entries:
+                            interval_minutes = entries[0].options.get(
+                                "temperature_persistence_interval",
+                                DEFAULT_PERSISTENCE_CHECK_INTERVAL_MINUTES,
+                            )
+                        try:
+                            interval_minutes = max(1, min(60, int(interval_minutes)))
+                        except (TypeError, ValueError):
+                            interval_minutes = DEFAULT_PERSISTENCE_CHECK_INTERVAL_MINUTES
+
+                        last_check = self.last_persistence_checks.get(entity_id)
+                        if last_check is None or (now - last_check).total_seconds() >= interval_minutes * 60:
+                            self.last_persistence_checks[entity_id] = now
+                            current_target = state.attributes.get("temperature")
+                            try:
+                                current_target_value = float(current_target) if current_target is not None else None
+                                expected_target_value = float(clamped_temp)
+                            except (TypeError, ValueError):
+                                current_target_value = None
+                                expected_target_value = float(clamped_temp)
+
+                            supports_temperature = bool(state.attributes.get("supported_features", 0) & 1)
+                            if (
+                                state.state not in ("unknown", "unavailable")
+                                and supports_temperature
+                                and current_target_value is not None
+                                and abs(current_target_value - expected_target_value) > 0.05
+                            ):
+                                _LOGGER.info(
+                                    "%s temperature persistence: restoring %.1f°C (current %.1f°C)",
+                                    entity_id, expected_target_value, current_target_value,
+                                )
+                                try:
+                                    await self.hass.services.async_call(
+                                        "climate",
+                                        "set_temperature",
+                                        {"entity_id": entity_id, ATTR_TEMPERATURE: clamped_temp},
+                                        blocking=True,
+                                    )
+                                    results[entity_id] = {
+                                        "updated": True,
+                                        "target_temp": target_temp,
+                                        "applied_temp": clamped_temp,
+                                        "reason": "temperature_persisted",
+                                    }
+                                    continue
+                                except Exception as exc:
+                                    _LOGGER.warning("Failed to persist temperature for %s: %s", entity_id, exc)
                     _LOGGER.debug(f"{entity_id} still on same node (time: {node_time}), skipping")
                     results[entity_id] = {
                         "updated": False,
@@ -1019,6 +1072,7 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                     
                 self.last_node_states[entity_id] = node_signature
                 self.last_node_times[entity_id] = node_time
+                self.last_persistence_checks[entity_id] = now
                 
                 # SPECIAL CASE: If temperature is NO_CHANGE, use the current target temperature from the climate entity.
                 temp_to_apply = clamped_temp

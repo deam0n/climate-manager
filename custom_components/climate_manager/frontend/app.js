@@ -820,6 +820,7 @@ function scheduleNodesToKeyframes(nodes) {
                 time: decimalHours,
                 value: normalizeTemperature(node.temp),
                 noChange: Boolean(node.noChange),
+                persist_temperature: Boolean(node.persist_temperature),
                 conditions: Array.isArray(node.conditions) ? node.conditions.map(condition => ({ ...condition })) : [],
                 hvac_mode: node.hvac_mode ?? null,
                 fan_mode: node.fan_mode ?? null,
@@ -886,6 +887,12 @@ function keyframesToScheduleNodes(keyframes) {
             scheduleNode.noChange = true;
         } else {
             delete scheduleNode.noChange;
+        }
+
+        if (kf.persist_temperature === true) {
+            scheduleNode.persist_temperature = true;
+        } else {
+            delete scheduleNode.persist_temperature;
         }
 
         if (Array.isArray(kf.conditions) && kf.conditions.length > 0) {
@@ -6131,6 +6138,35 @@ async function handleNodeSettings(event) {
     dialogEl.addEventListener('humidity-committed', handleDialogSliderCommit);
     
     container.appendChild(dialogEl);
+
+    // Optional temperature persistence for this schedule node.
+    const persistencePanel = document.createElement('div');
+    persistencePanel.style.cssText = 'margin-top: 16px; padding: 14px; border: 1px solid var(--border); border-radius: 8px;';
+    const persistenceLabel = document.createElement('label');
+    persistenceLabel.style.cssText = 'display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer;';
+    const persistenceToggle = document.createElement('input');
+    persistenceToggle.type = 'checkbox';
+    persistenceToggle.checked = scheduleNode.persist_temperature === true;
+    const persistenceText = document.createElement('span');
+    persistenceText.textContent = 'Persist temperature';
+    persistenceLabel.append(persistenceToggle, persistenceText);
+    const persistenceHelp = document.createElement('p');
+    persistenceHelp.className = 'settings-description';
+    persistenceHelp.textContent = 'When enabled, Climate Manager checks the target temperature at the configured interval and restores this node’s temperature if another automation or manual action changes it. Only temperature is enforced.';
+    persistenceHelp.style.cssText = 'font-size: 0.85rem; margin: 8px 0 0;';
+    persistenceToggle.addEventListener('change', () => {
+        if (persistenceToggle.checked) {
+            scheduleNode.persist_temperature = true;
+            keyframe.persist_temperature = true;
+        } else {
+            delete scheduleNode.persist_temperature;
+            delete keyframe.persist_temperature;
+        }
+        timelineRef.keyframes = [...timelineRef.keyframes];
+        saveSchedule();
+    });
+    persistencePanel.append(persistenceLabel, persistenceHelp);
+    container.appendChild(persistencePanel);
 
     // Optional one-shot activation conditions for this schedule node.
     const conditionsPanel = document.createElement('div');

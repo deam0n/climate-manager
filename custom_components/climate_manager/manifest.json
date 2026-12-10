@@ -14,5 +14,5 @@
     "iot_class": "local_polling",
     "issue_tracker": "https://github.com/deam0n/climate-manager/issues",
     "requirements": [],
-    "version": "1.15.7"
+    "version": "1.15.8"
 }
