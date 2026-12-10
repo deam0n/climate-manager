@@ -1,6 +1,6 @@
 {
   "name": "climate-manager",
-  "version": "1.15.10",
+  "version": "1.15.11",
   "private": true,
   "description": "Climate Manager for Home Assistant",
   "scripts": {
