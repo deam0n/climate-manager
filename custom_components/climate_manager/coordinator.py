@@ -281,6 +281,27 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
 
         return eligible_nodes[-1] if eligible_nodes else None
 
+    async def _log_activity(self, entity_id: str, message: str) -> None:
+        """Write a Climate Manager entry to the Home Assistant Activity panel."""
+        if not self.hass.services.has_service("logbook", "log"):
+            _LOGGER.debug("Logbook service is unavailable; skipping Activity entry for %s", entity_id)
+            return
+        try:
+            await self.hass.services.async_call(
+                "logbook",
+                "log",
+                {
+                    "name": "Climate Manager",
+                    "message": message,
+                    "entity_id": entity_id,
+                    "domain": "climate",
+                },
+                blocking=True,
+            )
+        except Exception:
+            # Activity logging must never prevent climate control from working.
+            _LOGGER.exception("Failed to write Activity entry for %s", entity_id)
+
     def _conditions_match_now(self, conditions: Any) -> bool:
         """Check node activation conditions against their current entity states.
 
@@ -1099,6 +1120,11 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                                                 {"entity_id": entity_id, ATTR_TEMPERATURE: clamped_temp},
                                                 blocking=True,
                                             )
+                                            await self._log_activity(
+                                                entity_id,
+                                                f"Temperature persistence: restored the scheduled target to {expected_target_value:.1f}°C "
+                                                f"(it was {current_target_value:.1f}°C). Node {node_time} is active and all activation conditions match.",
+                                            )
                                             results[entity_id] = {
                                                 "updated": True,
                                                 "target_temp": target_temp,
@@ -1247,6 +1273,15 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                             }
                             # Skip further actions for this entity
                             continue
+                    activation_reason = (
+                        "initial activation" if is_first_run
+                        else "scheduled node transition" if node_time_changed
+                        else "node settings changed"
+                    )
+                    await self._log_activity(
+                        entity_id,
+                        f"Applied node {node_time} ({activation_reason}): target temperature set to {float(temp_to_apply):.1f}°C.",
+                    )
                 elif temp_to_apply is not None and is_preset_only:
                     _LOGGER.info(f"Skipping temperature change for {entity_id} (preset-only entity)")
                 else:
