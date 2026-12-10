@@ -281,6 +281,34 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
 
         return eligible_nodes[-1] if eligible_nodes else None
 
+    def _conditions_match_now(self, conditions: Any) -> bool:
+        """Check node activation conditions against their current entity states.
+
+        Persistence uses live values rather than the cached one-shot activation
+        result, so it cannot override changes made after the node was activated.
+        """
+        if not conditions:
+            return True
+        if not isinstance(conditions, list):
+            return False
+        for condition in conditions:
+            if not isinstance(condition, dict):
+                return False
+            entity_id = condition.get("entity_id")
+            expected_state = condition.get("state")
+            if not isinstance(entity_id, str) or not entity_id.strip():
+                return False
+            if not isinstance(expected_state, str) or not expected_state.strip():
+                return False
+            entity_state = self.hass.states.get(entity_id)
+            if (
+                entity_state is None
+                or entity_state.state in ("unknown", "unavailable")
+                or entity_state.state != expected_state
+            ):
+                return False
+        return True
+
     async def advance_to_next_node(self, entity_id: str) -> Dict[str, Any]:
         """Manually advance a specific entity to its next scheduled node."""
         _LOGGER.info(f"Advancing {entity_id} to next scheduled node")
@@ -347,7 +375,6 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
 
         next_node = None
         next_node_day = current_day
-
         # Try to find the next node later today first.
         for node in sorted_nodes:
             node_minutes = _time_to_minutes(node["time"])
@@ -697,7 +724,6 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                     "cancelled_at": None,
                 }
             )
-
             # Mirror an override timestamp for the group id (used by status checks).
             member_until = self.override_until.get(first_success_entity_id)
             if member_until is not None:
@@ -1015,7 +1041,10 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                             interval_minutes = DEFAULT_PERSISTENCE_CHECK_INTERVAL_MINUTES
 
                         last_check = self.last_persistence_checks.get(entity_id)
-                        if last_check is None or (now - last_check).total_seconds() >= interval_minutes * 60:
+                        if (
+                            (last_check is None or (now - last_check).total_seconds() >= interval_minutes * 60)
+                            and self._conditions_match_now(active_node.get("conditions", []))
+                        ):
                             self.last_persistence_checks[entity_id] = now
                             current_target = state.attributes.get("temperature")
                             try:
@@ -1047,8 +1076,7 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                                         "updated": True,
                                         "target_temp": target_temp,
                                         "applied_temp": clamped_temp,
-                                        "reason": "temperature_persisted",
-                                    }
+                                        "reason": "temperature_persisted",                                    }
                                     continue
                                 except Exception as exc:
                                     _LOGGER.warning("Failed to persist temperature for %s: %s", entity_id, exc)
