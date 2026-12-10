@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import voluptuous as vol
+from homeassistant.helpers import selector
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 
@@ -48,6 +49,13 @@ class ClimateManagerOptionsFlow(config_entries.OptionsFlow):
             vol.Required(
                 "temperature_persistence_interval",
                 default=current_interval,
-            ): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=1,
+                    max=60,
+                    step=1,
+                    mode=selector.NumberSelectorMode.BOX,
+                )
+            ),
         })
         return self.async_show_form(step_id="init", data_schema=schema)
