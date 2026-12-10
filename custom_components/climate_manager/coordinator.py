@@ -545,6 +545,10 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                         "success": False,
                         "error": f"Failed to set temperature: {str(exc)}"
                     }
+            await self._log_activity(
+                entity_id,
+                f"Manual advance: node {next_node_time_str} selected; target temperature set to {float(clamped_temp):.1f}°C.",
+            )
         elif clamped_temp is not None and is_preset_only:
             _LOGGER.info(f"Skipping temperature change for {entity_id} (preset-only entity)")
         else:
