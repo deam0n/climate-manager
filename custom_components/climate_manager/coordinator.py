@@ -100,6 +100,7 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
         self.last_node_states = {}  # Track last node state (temp + modes) for each entity
         self.last_node_times = {}  # Track last node time for each entity to detect time transitions
         self.last_persistence_checks = {}  # Last temperature-persistence check per entity
+        self.last_condition_skip_logs = {}  # Avoid repeating the same condition-skip Activity entry
         self.override_until = {}  # Track entities with advance override (entity_id -> time)
         self.advance_history = {}  # Track advance events (entity_id -> list of {activated_at, target_time, cancelled_at})
         self._workday_available = None  # Cache for workday integration availability
@@ -1079,7 +1080,14 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                                     "%s temperature persistence skipped: node activation conditions no longer match",
                                     entity_id,
                                 )
+                                if self.last_condition_skip_logs.get(entity_id) != node_time:
+                                    await self._log_activity(
+                                        entity_id,
+                                        f"Temperature persistence skipped for node {node_time}: one or more activation conditions no longer match.",
+                                    )
+                                    self.last_condition_skip_logs[entity_id] = node_time
                             else:
+                                self.last_condition_skip_logs.pop(entity_id, None)
                                 # Fetch the latest HA state rather than relying on the
                                 # state snapshot captured earlier in this coordinator pass.
                                 current_state = self.hass.states.get(entity_id)
