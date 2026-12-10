@@ -1041,45 +1041,76 @@ class HeatingSchedulerCoordinator(DataUpdateCoordinator):
                             interval_minutes = DEFAULT_PERSISTENCE_CHECK_INTERVAL_MINUTES
 
                         last_check = self.last_persistence_checks.get(entity_id)
-                        if (
-                            (last_check is None or (now - last_check).total_seconds() >= interval_minutes * 60)
-                            and self._conditions_match_now(active_node.get("conditions", []))
-                        ):
-                            self.last_persistence_checks[entity_id] = now
-                            current_target = state.attributes.get("temperature")
-                            try:
-                                current_target_value = float(current_target) if current_target is not None else None
-                                expected_target_value = float(clamped_temp)
-                            except (TypeError, ValueError):
-                                current_target_value = None
-                                expected_target_value = float(clamped_temp)
-
-                            supports_temperature = bool(state.attributes.get("supported_features", 0) & 1)
-                            if (
-                                state.state not in ("unknown", "unavailable")
-                                and supports_temperature
-                                and current_target_value is not None
-                                and abs(current_target_value - expected_target_value) > 0.05
-                            ):
-                                _LOGGER.info(
-                                    "%s temperature persistence: restoring %.1f°C (current %.1f°C)",
-                                    entity_id, expected_target_value, current_target_value,
+                        check_due = (
+                            last_check is None
+                            or (now - last_check).total_seconds() >= interval_minutes * 60
+                        )
+                        if check_due:
+                            # Re-evaluate conditions live for every persistence attempt.
+                            # The normal node activation result remains one-shot/cached,
+                            # but persistence must stop as soon as any condition stops matching.
+                            if not self._conditions_match_now(active_node.get("conditions", [])):
+                                _LOGGER.debug(
+                                    "%s temperature persistence skipped: node activation conditions no longer match",
+                                    entity_id,
+                                )
+                            else:
+                                # Fetch the latest HA state rather than relying on the
+                                # state snapshot captured earlier in this coordinator pass.
+                                current_state = self.hass.states.get(entity_id)
+                                current_target = (
+                                    current_state.attributes.get(ATTR_TEMPERATURE)
+                                    if current_state is not None
+                                    else None
                                 )
                                 try:
-                                    await self.hass.services.async_call(
-                                        "climate",
-                                        "set_temperature",
-                                        {"entity_id": entity_id, ATTR_TEMPERATURE: clamped_temp},
-                                        blocking=True,
+                                    current_target_value = (
+                                        float(current_target) if current_target is not None else None
                                     )
-                                    results[entity_id] = {
-                                        "updated": True,
-                                        "target_temp": target_temp,
-                                        "applied_temp": clamped_temp,
-                                        "reason": "temperature_persisted",                                    }
-                                    continue
-                                except Exception as exc:
-                                    _LOGGER.warning("Failed to persist temperature for %s: %s", entity_id, exc)
+                                    expected_target_value = float(clamped_temp)
+                                except (TypeError, ValueError):
+                                    current_target_value = None
+                                    expected_target_value = float(clamped_temp)
+
+                                if current_state is None or current_state.state in ("unknown", "unavailable"):
+                                    _LOGGER.debug(
+                                        "%s temperature persistence skipped: climate entity is unavailable",
+                                        entity_id,
+                                    )
+                                elif current_target_value is None:
+                                    _LOGGER.debug(
+                                        "%s temperature persistence skipped: entity has no readable target temperature",
+                                        entity_id,
+                                    )
+                                else:
+                                    # The presence of a target-temperature attribute is
+                                    # sufficient; some integrations expose an incomplete
+                                    # supported_features bitmask despite supporting the service.
+                                    self.last_persistence_checks[entity_id] = now
+                                    if abs(current_target_value - expected_target_value) > 0.05:
+                                        _LOGGER.info(
+                                            "%s temperature persistence: restoring %.1f°C (current %.1f°C)",
+                                            entity_id, expected_target_value, current_target_value,
+                                        )
+                                        try:
+                                            await self.hass.services.async_call(
+                                                "climate",
+                                                "set_temperature",
+                                                {"entity_id": entity_id, ATTR_TEMPERATURE: clamped_temp},
+                                                blocking=True,
+                                            )
+                                            results[entity_id] = {
+                                                "updated": True,
+                                                "target_temp": target_temp,
+                                                "applied_temp": clamped_temp,
+                                                "reason": "temperature_persisted",
+                                            }
+                                            continue
+                                        except Exception as exc:
+                                            _LOGGER.warning(
+                                                "Failed to persist temperature for %s: %s",
+                                                entity_id, exc,
+                                            )
                     _LOGGER.debug(f"{entity_id} still on same node (time: {node_time}), skipping")
                     results[entity_id] = {
                         "updated": False,
