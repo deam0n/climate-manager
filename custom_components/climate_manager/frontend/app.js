@@ -6140,20 +6140,30 @@ async function handleNodeSettings(event) {
     container.appendChild(dialogEl);
 
     // Optional temperature persistence for this schedule node.
-    const persistencePanel = document.createElement('div');
-    persistencePanel.style.cssText = 'margin-top: 16px; padding: 14px; border: 1px solid var(--border); border-radius: 8px;';
+    const persistenceRow = document.createElement('div');
+    persistenceRow.style.cssText = 'display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px;';
+    const persistenceTitle = document.createElement('div');
+    persistenceTitle.style.cssText = 'display: flex; align-items: center; gap: 7px;';
+    const persistenceText = document.createElement('span');
+    persistenceText.textContent = 'Persist temperature';
+    const persistenceInfo = document.createElement('button');
+    persistenceInfo.type = 'button';
+    persistenceInfo.textContent = 'i';
+    persistenceInfo.title = 'While this node is active, Climate Manager checks the TRV target at the configured interval and restores this node’s temperature if it was changed manually or by an automation. The node’s activation conditions must still all match at each check; if any condition no longer matches, temperature is not restored. Only temperature is enforced.';
+    persistenceInfo.setAttribute('aria-label', persistenceInfo.title);
+    persistenceInfo.style.cssText = 'width: 18px; height: 18px; padding: 0; border: 1px solid var(--secondary-text-color); border-radius: 50%; background: transparent; color: var(--secondary-text-color); font-size: 12px; line-height: 16px; font-weight: 600; cursor: help;';
+    persistenceTitle.append(persistenceText, persistenceInfo);
+
     const persistenceLabel = document.createElement('label');
-    persistenceLabel.style.cssText = 'display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer;';
+    persistenceLabel.className = 'toggle-switch';
+    persistenceLabel.title = 'Persist temperature';
     const persistenceToggle = document.createElement('input');
     persistenceToggle.type = 'checkbox';
     persistenceToggle.checked = scheduleNode.persist_temperature === true;
-    const persistenceText = document.createElement('span');
-    persistenceText.textContent = 'Persist temperature';
-    persistenceLabel.append(persistenceToggle, persistenceText);
-    const persistenceHelp = document.createElement('p');
-    persistenceHelp.className = 'settings-description';
-    persistenceHelp.textContent = 'When enabled, Climate Manager checks the target temperature at the configured interval and restores this node’s temperature if another automation or manual action changes it. Only temperature is enforced.';
-    persistenceHelp.style.cssText = 'font-size: 0.85rem; margin: 8px 0 0;';
+    const persistenceSlider = document.createElement('span');
+    persistenceSlider.className = 'slider';
+    persistenceLabel.append(persistenceToggle, persistenceSlider);
+
     persistenceToggle.addEventListener('change', () => {
         if (persistenceToggle.checked) {
             scheduleNode.persist_temperature = true;
@@ -6165,8 +6175,8 @@ async function handleNodeSettings(event) {
         timelineRef.keyframes = [...timelineRef.keyframes];
         saveSchedule();
     });
-    persistencePanel.append(persistenceLabel, persistenceHelp);
-    container.appendChild(persistencePanel);
+    persistenceRow.append(persistenceTitle, persistenceLabel);
+    container.appendChild(persistenceRow);
 
     // Optional one-shot activation conditions for this schedule node.
     const conditionsPanel = document.createElement('div');
