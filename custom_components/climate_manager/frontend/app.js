@@ -6181,23 +6181,18 @@ async function handleNodeSettings(event) {
     // Optional one-shot activation conditions for this schedule node.
     const conditionsPanel = document.createElement('div');
     conditionsPanel.className = 'node-conditions-panel';
-    conditionsPanel.style.cssText = 'margin-top: 16px; padding: 14px; border: 1px solid var(--border); border-radius: 8px;';
+    conditionsPanel.style.cssText = 'margin-top: 16px; padding: 12px 0 0; border-top: 1px solid var(--border);';
     const conditionsTitle = document.createElement('h4');
     conditionsTitle.textContent = 'Activation Conditions';
     conditionsTitle.style.margin = '0 0 6px';
     const conditionsHelp = document.createElement('p');
     conditionsHelp.className = 'settings-description';
     conditionsHelp.textContent = 'All conditions must match when this node is reached. If any condition fails, this node is skipped until the next schedule occurrence. Once activated, it remains active until the next node.';
-    conditionsHelp.style.cssText = 'font-size: 0.85rem; margin: 0 0 12px;';
+    conditionsHelp.style.cssText = 'font-size: 0.85rem; margin: 0 0 10px;';
     const conditionsList = document.createElement('div');
-    conditionsList.style.cssText = 'display: flex; flex-direction: column; gap: 8px;';
+    conditionsList.style.cssText = 'display: flex; flex-direction: column; gap: 2px;';
     const entityOptionsList = document.createElement('datalist');
     entityOptionsList.id = `climate-manager-entity-options-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const addConditionButton = document.createElement('button');
-    addConditionButton.type = 'button';
-    addConditionButton.className = 'btn-secondary-outline';
-    addConditionButton.textContent = '+ Add condition';
-    addConditionButton.style.cssText = 'margin-top: 10px; padding: 6px 12px;';
 
     let conditionDrafts = Array.isArray(scheduleNode.conditions)
         ? scheduleNode.conditions.map(condition => ({
@@ -6212,7 +6207,7 @@ async function handleNodeSettings(event) {
                 entity_id: String(condition.entity_id || '').trim(),
                 state: String(condition.state ?? '').trim()
             }))
-            .filter(condition => condition.entity_id || condition.state);
+            .filter(condition => condition.entity_id && condition.state !== '');
         if (savedConditions.length > 0) {
             scheduleNode.conditions = savedConditions;
         } else {
@@ -6223,62 +6218,117 @@ async function handleNodeSettings(event) {
         saveSchedule();
     };
 
+    const createConditionInput = (value, placeholder, type = 'text') => {
+        const input = document.createElement('input');
+        input.type = type;
+        input.value = value;
+        input.placeholder = placeholder;
+        input.autocomplete = 'off';
+        input.style.cssText = 'width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-light); color: var(--text-primary);';
+        return input;
+    };
+
     const renderNodeConditions = () => {
         conditionsList.replaceChildren();
         conditionDrafts.forEach((condition, index) => {
             const row = document.createElement('div');
-            row.style.cssText = 'display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end;';
-            const entityField = document.createElement('label');
-            entityField.textContent = 'Entity ID';
-            entityField.style.cssText = 'display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem;';
-            const entityInput = document.createElement('input');
-            entityInput.type = 'text';
-            entityInput.placeholder = 'sensor.home_presence';
-            entityInput.value = condition.entity_id;
-            entityInput.autocomplete = 'off';
-            entityInput.setAttribute('list', entityOptionsList.id);
-            entityInput.placeholder = 'Type to search Home Assistant entities…';
-            entityInput.style.cssText = 'width: 100%; min-width: 0; box-sizing: border-box; padding: 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-light); color: var(--text-primary);';
-            entityInput.addEventListener('change', () => {
-                conditionDrafts[index].entity_id = entityInput.value;
-                persistNodeConditions();
-            });
-            entityField.appendChild(entityInput);
+            row.style.cssText = 'display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 5px 0;';
+            const summary = document.createElement('div');
+            summary.style.cssText = 'min-width: 0; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px;';
+            const entityText = document.createElement('span');
+            entityText.textContent = condition.entity_id;
+            entityText.style.cssText = 'font-weight: 500; color: var(--text-primary);';
+            const equals = document.createElement('span');
+            equals.textContent = '=';
+            equals.style.color = 'var(--text-secondary)';
+            const stateText = document.createElement('span');
+            stateText.textContent = condition.state;
+            stateText.style.color = 'var(--text-secondary)';
+            summary.append(entityText, equals, stateText);
 
-            const stateField = document.createElement('label');
-            stateField.textContent = 'Required state';
-            stateField.style.cssText = 'display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem;';
-            const stateInput = document.createElement('input');
-            stateInput.type = 'text';
-            stateInput.placeholder = 'on';
-            stateInput.value = condition.state;
-            stateInput.style.cssText = entityInput.style.cssText;
-            stateInput.addEventListener('change', () => {
-                conditionDrafts[index].state = stateInput.value;
-                persistNodeConditions();
+            const editButton = document.createElement('button');
+            editButton.type = 'button';
+            editButton.className = 'btn-secondary-outline';
+            editButton.textContent = '✎';
+            editButton.title = 'Edit condition';
+            editButton.setAttribute('aria-label', 'Edit condition');
+            editButton.style.cssText = 'padding: 4px 8px; min-width: 32px; line-height: 1.2;';
+            editButton.addEventListener('click', () => {
+                const editor = document.createElement('div');
+                editor.style.cssText = 'grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0;';
+                const entityInput = createConditionInput(condition.entity_id, 'Entity ID');
+                entityInput.setAttribute('list', entityOptionsList.id);
+                const stateInput = createConditionInput(condition.state, 'Required state');
+                const saveButton = document.createElement('button');
+                saveButton.type = 'button';
+                saveButton.className = 'btn-primary';
+                saveButton.textContent = 'Save';
+                saveButton.style.cssText = 'padding: 7px 10px;';
+                saveButton.addEventListener('click', () => {
+                    const entityId = entityInput.value.trim();
+                    const requiredState = stateInput.value.trim();
+                    if (!entityId || requiredState === '') {
+                        showToast('Enter both an entity ID and required state', 'error');
+                        return;
+                    }
+                    conditionDrafts[index] = { entity_id: entityId, state: requiredState };
+                    persistNodeConditions();
+                    renderNodeConditions();
+                });
+                editor.append(entityInput, stateInput, saveButton);
+                row.replaceChildren(editor);
+                entityInput.focus();
             });
-            stateField.appendChild(stateInput);
 
             const removeButton = document.createElement('button');
             removeButton.type = 'button';
             removeButton.className = 'btn-danger-outline';
-            removeButton.textContent = 'Remove';
-            removeButton.style.cssText = 'padding: 7px 9px; white-space: nowrap;';
+            removeButton.textContent = '×';
+            removeButton.title = 'Remove condition';
+            removeButton.setAttribute('aria-label', 'Remove condition');
+            removeButton.style.cssText = 'padding: 2px 9px; min-width: 32px; font-size: 1.2rem; line-height: 1.2;';
             removeButton.addEventListener('click', () => {
                 conditionDrafts.splice(index, 1);
                 persistNodeConditions();
                 renderNodeConditions();
             });
-            row.append(entityField, stateField, removeButton);
+            row.append(summary, editButton, removeButton);
             conditionsList.appendChild(row);
         });
     };
 
+    const addConditionSection = document.createElement('div');
+    addConditionSection.style.cssText = 'margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);';
+    const addConditionTitle = document.createElement('div');
+    addConditionTitle.textContent = 'Add condition';
+    addConditionTitle.style.cssText = 'font-weight: 600; margin-bottom: 8px;';
+    const addConditionFields = document.createElement('div');
+    addConditionFields.style.cssText = 'display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center;';
+    const newEntityInput = createConditionInput('', 'Select or type entity…');
+    newEntityInput.setAttribute('list', entityOptionsList.id);
+    const newStateInput = createConditionInput('', 'Required state');
+    const addConditionButton = document.createElement('button');
+    addConditionButton.type = 'button';
+    addConditionButton.className = 'btn-primary';
+    addConditionButton.textContent = '+ Add';
+    addConditionButton.style.cssText = 'padding: 8px 12px; white-space: nowrap;';
     addConditionButton.addEventListener('click', () => {
-        conditionDrafts.push({ entity_id: '', state: '' });
+        const entityId = newEntityInput.value.trim();
+        const requiredState = newStateInput.value.trim();
+        if (!entityId || requiredState === '') {
+            showToast('Enter both an entity ID and required state', 'error');
+            return;
+        }
+        conditionDrafts.push({ entity_id: entityId, state: requiredState });
+        persistNodeConditions();
         renderNodeConditions();
+        newEntityInput.value = '';
+        newStateInput.value = '';
+        newEntityInput.focus();
     });
-    conditionsPanel.append(conditionsTitle, conditionsHelp, conditionsList, addConditionButton, entityOptionsList);
+    addConditionFields.append(newEntityInput, newStateInput, addConditionButton);
+    addConditionSection.append(addConditionTitle, addConditionFields);
+    conditionsPanel.append(conditionsTitle, conditionsHelp, conditionsList, addConditionSection, entityOptionsList);
     container.appendChild(conditionsPanel);
     renderNodeConditions();
 
